@@ -27,6 +27,8 @@ func InitRoutes(e *echo.Echo) {
 	destinationGroup := e.Group("/destination", middlewares.AuthorizedAccess)
 	destinationGroup.GET("", controllers.GetAllDestinations)
 	destinationGroup.GET("/personalized", controllers.GetPersonalizedDestinationByUser)
+	destinationGroup.GET("/nearby", controllers.GetNearbyDestinations)
+	destinationGroup.GET("/popular", controllers.GetPopularDestinations)
 	destinationGroup.GET("/:id", controllers.GetDetailDestination)
 
 	destinationVideoContentGroup := e.Group("/video-content")

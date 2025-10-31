@@ -7,7 +7,9 @@ import (
 	"backend/request"
 	"backend/response"
 	"encoding/json"
+	"math"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -461,6 +463,36 @@ func convertVideosToResponse(videos []models.VideoContent) []response.VideoConte
 	return videoResponses
 }
 
+func buildDestinationResponse(dest models.Destination) response.DestinationResponse {
+	var facilitiesArray []string
+	if dest.Facilities != "" {
+		splitted := strings.Split(dest.Facilities, ",")
+		facilitiesArray = make([]string, 0, len(splitted))
+		for _, facility := range splitted {
+			trimmed := strings.TrimSpace(facility)
+			if trimmed != "" {
+				facilitiesArray = append(facilitiesArray, trimmed)
+			}
+		}
+	}
+
+	return response.DestinationResponse{
+		ID:               dest.ID,
+		Name:             dest.Name,
+		City:             response.City{ID: dest.City.ID, Name: dest.City.Name},
+		Position:         dest.Position,
+		Address:          dest.Address,
+		OperationalHours: dest.OperationalHours,
+		TicketPrice:      dest.TicketPrice,
+		Category:         dest.Category,
+		Description:      dest.Description,
+		Facilities:       facilitiesArray,
+		CreatedAt:        dest.CreatedAt,
+		Images:           convertImagesToResponse(dest.Images),
+		VideoContents:    convertVideosToResponse(dest.VideoContents),
+	}
+}
+
 // GetPersonalizedDestinationByUser godoc
 // @Summary Get personalized destinations for a user
 // @Description Fetch destinations based on the user's preferences and categories
@@ -503,36 +535,183 @@ func GetPersonalizedDestinationByUser(c echo.Context) error {
 	}
 
 	for _, dest := range destinations {
-		var facilitiesArray []string
-		if dest.Facilities != "" {
-			facilitiesArray = make([]string, 0)
-			for _, facility := range strings.Split(dest.Facilities, ",") {
-				facilitiesArray = append(facilitiesArray, strings.TrimSpace(facility))
-			}
-		}
-
-		destinationResponse := response.DestinationResponse{
-			ID:               dest.ID,
-			Name:             dest.Name,
-			City:             response.City{ID: dest.City.ID, Name: dest.City.Name},
-			Position:         dest.Position,
-			Address:          dest.Address,
-			OperationalHours: dest.OperationalHours,
-			TicketPrice:      dest.TicketPrice,
-			Category:         dest.Category,
-			Description:      dest.Description,
-			Facilities:       facilitiesArray,
-			CreatedAt:        dest.CreatedAt,
-			Images:           convertImagesToResponse(dest.Images),
-			VideoContents:    convertVideosToResponse(dest.VideoContents),
-		}
-
-		destinationResponses = append(destinationResponses, destinationResponse)
+		destinationResponses = append(destinationResponses, buildDestinationResponse(dest))
 	}
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"message": "Destinations fetched successfully",
 		"data":    destinationResponses,
+	})
+}
+
+// GetNearbyDestinations godoc
+// @Summary Get nearby destinations for a user
+// @Description Fetch destinations sorted by distance from the user's registered city
+// @Tags Destinations
+// @Accept json
+// @Produce json
+// @Param user_id query string true "User ID"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]interface{}
+// @Failure 401 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /destination/nearby [get]
+func GetNearbyDestinations(c echo.Context) error {
+	userID := c.QueryParam("user_id")
+	if userID == "" {
+		response := helper.APIResponse("user_id is required", http.StatusBadRequest, "error", nil)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
+	var user models.User
+	result := config.DB.First(&user, "id = ?", userID)
+	if result.Error != nil || user.ID == 0 {
+		response := helper.APIResponse("User not found", http.StatusUnauthorized, "error", nil)
+		return c.JSON(http.StatusUnauthorized, response)
+	}
+
+	if strings.TrimSpace(user.City) == "" {
+		response := helper.APIResponse("User city is not set", http.StatusBadRequest, "error", nil)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
+	var originCity models.City
+	loweredCity := strings.ToLower(strings.TrimSpace(user.City))
+	if err := config.DB.Where("LOWER(name) = ?", loweredCity).First(&originCity).Error; err != nil {
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"message": "User city not found. Nearby destinations unavailable.",
+			"data":    []response.DestinationResponse{},
+		})
+	}
+
+	userLat, err := strconv.ParseFloat(originCity.Lat, 64)
+	if err != nil {
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"message": "Invalid latitude for user city. Nearby destinations unavailable.",
+			"data":    []response.DestinationResponse{},
+		})
+	}
+
+	userLong, err := strconv.ParseFloat(originCity.Long, 64)
+	if err != nil {
+		return c.JSON(http.StatusOK, map[string]interface{}{
+			"message": "Invalid longitude for user city. Nearby destinations unavailable.",
+			"data":    []response.DestinationResponse{},
+		})
+	}
+
+	var destinations []models.Destination
+	if err := config.DB.
+		Preload("City").
+		Preload("Images").
+		Preload("VideoContents").
+		Find(&destinations).Error; err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to fetch destinations"})
+	}
+
+	type destinationWithDistance struct {
+		distance float64
+		data     response.DestinationResponse
+	}
+
+	var destinationsWithDistance []destinationWithDistance
+
+	for _, dest := range destinations {
+		if dest.City.ID == 0 {
+			continue
+		}
+
+		destLat, err := strconv.ParseFloat(dest.City.Lat, 64)
+		if err != nil {
+			continue
+		}
+
+		destLong, err := strconv.ParseFloat(dest.City.Long, 64)
+		if err != nil {
+			continue
+		}
+
+		distance := helper.Haversine(userLat, userLong, destLat, destLong)
+		distanceRounded := math.Round(distance*100) / 100
+
+		destResponse := buildDestinationResponse(dest)
+		distanceCopy := distanceRounded
+		destResponse.DistanceKm = &distanceCopy
+
+		destinationsWithDistance = append(destinationsWithDistance, destinationWithDistance{
+			distance: distanceRounded,
+			data:     destResponse,
+		})
+	}
+
+	sort.Slice(destinationsWithDistance, func(i, j int) bool {
+		return destinationsWithDistance[i].distance < destinationsWithDistance[j].distance
+	})
+
+	var responseData []response.DestinationResponse
+	for _, item := range destinationsWithDistance {
+		responseData = append(responseData, item.data)
+		if len(responseData) >= 10 {
+			break
+		}
+	}
+
+	return c.JSON(http.StatusOK, map[string]interface{}{
+		"message": "Nearby destinations fetched successfully",
+		"data":    responseData,
+	})
+}
+
+// GetPopularDestinations godoc
+// @Summary Get popular destinations
+// @Description Fetch destinations sorted by view count (descending)
+// @Tags Destinations
+// @Accept json
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /destination/popular [get]
+func GetPopularDestinations(c echo.Context) error {
+	type destinationView struct {
+		ID        uint  `json:"id"`
+		ViewCount int64 `json:"view_count"`
+	}
+
+	var destinationViews []destinationView
+
+	err := config.DB.
+		Table("destinations").
+		Select("destinations.id as id, COUNT(video_content_views.id) as view_count").
+		Joins("LEFT JOIN video_content_views ON destinations.id = video_content_views.destination_id").
+		Group("destinations.id").
+		Order("view_count DESC").
+		Limit(10).
+		Scan(&destinationViews).Error
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to fetch popular destinations"})
+	}
+
+	var popularDestinations []response.DestinationResponse
+	for _, destinationView := range destinationViews {
+		var dest models.Destination
+		if err := config.DB.
+			Preload("City").
+			Preload("Images").
+			Preload("VideoContents").
+			First(&dest, "id = ?", destinationView.ID).Error; err != nil {
+			continue
+		}
+
+		destResponse := buildDestinationResponse(dest)
+		viewCount := destinationView.ViewCount
+		destResponse.ViewCount = &viewCount
+
+		popularDestinations = append(popularDestinations, destResponse)
+	}
+
+	return c.JSON(http.StatusOK, map[string]interface{}{
+		"message": "Popular destinations fetched successfully",
+		"data":    popularDestinations,
 	})
 }
 

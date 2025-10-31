@@ -16,6 +16,8 @@ type DestinationResponse struct {
 	CreatedAt        time.Time      `json:"created_at"`
 	Images           []Image        `json:"images" gorm:"foreignKey:DestinationID"`
 	VideoContents    []VideoContent `json:"video_contents" gorm:"foreignKey:DestinationID"`
+	DistanceKm       *float64       `json:"distance_km,omitempty"`
+	ViewCount        *int64         `json:"view_count,omitempty"`
 }
 
 type City struct {
