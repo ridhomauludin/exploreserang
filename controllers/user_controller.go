@@ -27,6 +27,12 @@ type ChangePasswordInput struct {
 	NewPassword     string `json:"newPassword" validate:"required,min=6"`
 }
 
+type ForgotPasswordInput struct {
+	Email           string `json:"email" validate:"required,email"`
+	NewPassword     string `json:"new_password" validate:"required,min=6"`
+	ConfirmPassword string `json:"confirm_password" validate:"required,min=6"`
+}
+
 // LoginHandler godoc
 // @Summary User login
 // @Description Handle user login by verifying username and password, and return a JWT token.
@@ -260,6 +266,60 @@ func CreateUserCategoryHandler(c echo.Context) error {
 	}
 
 	response := helper.APIResponse("Create User Category success", http.StatusOK, "success", user)
+	return c.JSON(http.StatusOK, response)
+}
+
+// ForgotPasswordHandler godoc
+// @Summary Reset user password by email
+// @Description Update the password for a user identified by email without requiring the current password.
+// @Tags User
+// @Accept json
+// @Produce json
+// @Param input body ForgotPasswordInput true "Forgot password payload"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]interface{}
+// @Failure 404 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /forgot-password [post]
+func ForgotPasswordHandler(c echo.Context) error {
+	var input ForgotPasswordInput
+
+	if err := c.Bind(&input); err != nil {
+		response := helper.APIResponse("Invalid request", http.StatusBadRequest, "error", nil)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
+	if err := helper.ValidateInput(&input); err != nil {
+		errors := helper.FormatValidationError(err)
+		response := helper.APIResponse("Validation error", http.StatusBadRequest, "error", errors)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
+	if input.NewPassword != input.ConfirmPassword {
+		response := helper.APIResponse("Password confirmation does not match", http.StatusBadRequest, "error", nil)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
+	var user models.User
+	if err := config.DB.First(&user, "email = ?", input.Email).Error; err != nil {
+		response := helper.APIResponse("User not found", http.StatusNotFound, "error", nil)
+		return c.JSON(http.StatusNotFound, response)
+	}
+
+	hashedPassword, err := helper.HashPassword(input.NewPassword)
+	if err != nil {
+		response := helper.APIResponse("Failed to hash password", http.StatusInternalServerError, "error", nil)
+		return c.JSON(http.StatusInternalServerError, response)
+	}
+
+	user.Password = hashedPassword
+
+	if err := config.DB.Save(&user).Error; err != nil {
+		response := helper.APIResponse("Failed to update password", http.StatusInternalServerError, "error", nil)
+		return c.JSON(http.StatusInternalServerError, response)
+	}
+
+	response := helper.APIResponse("Password updated successfully", http.StatusOK, "success", nil)
 	return c.JSON(http.StatusOK, response)
 }
 

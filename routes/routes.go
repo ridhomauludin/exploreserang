@@ -22,6 +22,7 @@ func InitRoutes(e *echo.Echo) {
 	e.POST("/register", controllers.RegisterHandler)
 	e.POST("/login", controllers.LoginHandler)
 	e.GET("/logout", controllers.LogoutHandler)
+	e.POST("/forgot-password", controllers.ForgotPasswordHandler)
 
 	destinationGroup := e.Group("/destination", middlewares.AuthorizedAccess)
 	destinationGroup.GET("", controllers.GetAllDestinations)
