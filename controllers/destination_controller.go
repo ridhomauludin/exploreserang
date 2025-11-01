@@ -892,7 +892,8 @@ func GetPopularDestinations(c echo.Context) error {
 	err := config.DB.
 		Table("destinations").
 		Select("destinations.id as id, COUNT(video_content_views.id) as view_count").
-		Joins("LEFT JOIN video_content_views ON destinations.id = video_content_views.destination_id").
+		Joins("LEFT JOIN video_contents ON destinations.id = video_contents.destination_id").
+		Joins("LEFT JOIN video_content_views ON video_contents.id = video_content_views.video_content_id").
 		Group("destinations.id").
 		Order("view_count DESC").
 		Limit(10).
