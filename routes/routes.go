@@ -3,7 +3,6 @@ package routes
 import (
 	"backend/controllers"
 	"backend/middlewares"
-
 	"github.com/labstack/echo/v4"
 )
 
@@ -29,7 +28,9 @@ func InitRoutes(e *echo.Echo) {
 	destinationGroup.GET("/personalized", controllers.GetPersonalizedDestinationByUser)
 	destinationGroup.GET("/nearby", controllers.GetNearbyDestinations)
 	destinationGroup.GET("/popular", controllers.GetPopularDestinations)
+	destinationGroup.GET("/:id/reviews", controllers.GetReviewsByDestination)
 	destinationGroup.GET("/:id", controllers.GetDetailDestination)
+	destinationGroup.POST("/:id/reviews", controllers.CreateOrUpdateReview)
 
 	destinationVideoContentGroup := e.Group("/video-content")
 	destinationVideoContentGroup.GET("", controllers.GetAllVideoContents)
@@ -46,9 +47,4 @@ func InitRoutes(e *echo.Echo) {
 	destinationGroup.PUT("/:id", controllers.UpdateDestination, middlewares.AdminOnly)
 	destinationGroup.DELETE("/:id", controllers.DeleteDestination, middlewares.AdminOnly)
 
-	routeGroup := e.Group("/route", middlewares.AuthorizedAccess)
-	routeGroup.POST("", controllers.CreateRoute)
-	routeGroup.GET("", controllers.GetRouteByUser)
-	routeGroup.GET("/destination", controllers.GetDestinationsByRoute)
-	routeGroup.DELETE("/:id", controllers.DeleteRoute)
 }

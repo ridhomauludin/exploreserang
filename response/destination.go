@@ -18,6 +18,9 @@ type DestinationResponse struct {
 	VideoContents    []VideoContent `json:"video_contents" gorm:"foreignKey:DestinationID"`
 	DistanceKm       *float64       `json:"distance_km,omitempty"`
 	ViewCount        *int64         `json:"view_count,omitempty"`
+	AverageRating    *float64       `json:"average_rating,omitempty"`
+	ReviewCount      int64          `json:"review_count"`
+	Reviews          []Review       `json:"reviews,omitempty"`
 }
 
 type City struct {

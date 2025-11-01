@@ -29,6 +29,21 @@ definitions:
           $ref: '#/definitions/request.VideoInput'
         type: array
     type: object
+  controllers.ForgotPasswordInput:
+    properties:
+      confirm_password:
+        minLength: 6
+        type: string
+      email:
+        type: string
+      new_password:
+        minLength: 6
+        type: string
+    required:
+    - confirm_password
+    - email
+    - new_password
+    type: object
   controllers.Input:
     properties:
       message:
@@ -137,40 +152,6 @@ definitions:
       url:
         type: string
     type: object
-  models.Route:
-    properties:
-      cost:
-        type: integer
-      created_at:
-        type: string
-      destinationCityName:
-        type: string
-      destinations:
-        items:
-          $ref: '#/definitions/models.RouteDestination'
-        type: array
-      distance:
-        type: number
-      id:
-        type: integer
-      originCityName:
-        type: string
-      time:
-        type: string
-      userID:
-        type: integer
-    type: object
-  models.RouteDestination:
-    properties:
-      created_at:
-        type: string
-      destinationID:
-        type: integer
-      id:
-        type: integer
-      routeID:
-        type: integer
-    type: object
   models.VideoContent:
     properties:
       description:
@@ -213,24 +194,17 @@ definitions:
           $ref: '#/definitions/request.VideoInput'
         type: array
     type: object
-  request.CreateRouteInput:
+  request.CreateReviewInput:
     properties:
-      cost:
+      comment:
+        maxLength: 500
+        type: string
+      rating:
+        maximum: 5
+        minimum: 1
         type: integer
-      destinationCityName:
-        type: string
-      destinations:
-        items:
-          type: integer
-        type: array
-      distance:
-        type: number
-      originCityName:
-        type: string
-      time:
-        type: string
-      userID:
-        type: integer
+    required:
+    - rating
     type: object
   request.VideoInput:
     properties:
@@ -389,45 +363,6 @@ paths:
       tags:
       - Dashboard
   /destination:
-    get:
-      consumes:
-      - application/json
-      description: Fetch the destinations between two cities, based on the origin
-        and destination city names
-      parameters:
-      - description: Origin city name
-        in: query
-        name: origin
-        required: true
-        type: string
-      - description: Destination city name
-        in: query
-        name: destination
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: City not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Failed to fetch destinations
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Get destinations for a specific route
-      tags:
-      - Routes
     post:
       consumes:
       - application/json
@@ -460,6 +395,146 @@ paths:
               type: string
             type: object
       summary: Create a new destination
+      tags:
+      - Destinations
+  /destination/{id}/reviews:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve all reviews for a destination along with aggregated rating
+        data
+      parameters:
+      - description: Destination ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get reviews for a destination
+      tags:
+      - Destinations
+    post:
+      consumes:
+      - application/json
+      description: Allow authenticated users to create or update their review for
+        a destination
+      parameters:
+      - description: Destination ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Review payload
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/request.CreateReviewInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create or update a review for a destination
+      tags:
+      - Destinations
+  /destination/nearby:
+    get:
+      consumes:
+      - application/json
+      description: Fetch destinations sorted by distance from the user's registered
+        city
+      parameters:
+      - description: User ID
+        in: query
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get nearby destinations for a user
+      tags:
+      - Destinations
+  /destination/popular:
+    get:
+      consumes:
+      - application/json
+      description: Fetch destinations sorted by view count (descending)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get popular destinations
       tags:
       - Destinations
   /destinations:
@@ -720,6 +795,45 @@ paths:
       summary: Get personalized destinations for a user
       tags:
       - Destinations
+  /forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Update the password for a user identified by email without requiring
+        the current password.
+      parameters:
+      - description: Forgot password payload
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ForgotPasswordInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Reset user password by email
+      tags:
+      - User
   /login:
     post:
       consumes:
@@ -819,115 +933,6 @@ paths:
       summary: User registration
       tags:
       - User
-  /route:
-    get:
-      consumes:
-      - application/json
-      description: Fetch all routes created by a specific user
-      parameters:
-      - description: User ID
-        in: query
-        name: user_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties: true
-            type: object
-        "401":
-          description: User not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Get all routes by user
-      tags:
-      - Routes
-    post:
-      consumes:
-      - application/json
-      description: Create a new route by specifying the origin and destination cities,
-        and additional route details
-      parameters:
-      - description: Route details
-        in: body
-        name: input
-        required: true
-        schema:
-          $ref: '#/definitions/request.CreateRouteInput'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/models.Route'
-        "400":
-          description: Invalid input
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Failed to create route
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Create a new travel route
-      tags:
-      - Routes
-  /route/{id}:
-    delete:
-      consumes:
-      - application/json
-      description: Delete a route by its ID, including all related destinations
-      parameters:
-      - description: Route ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Route successfully deleted
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "400":
-          description: Invalid route ID
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "404":
-          description: Route not found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Failed to delete route
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Delete a specific route
-      tags:
-      - Routes
   /user/{id}:
     get:
       consumes:
@@ -1093,29 +1098,31 @@ paths:
       - application/json
       responses:
         "200":
-          description: OK
+          description: User successfully updated
           schema:
             additionalProperties:
               type: string
             type: object
         "400":
-          description: Bad Request
+          description: Invalid request or validation error
           schema:
-            additionalProperties: true
+            additionalProperties:
+              type: string
             type: object
         "401":
-          description: Unauthorized
+          description: Incorrect password
           schema:
-            additionalProperties: true
+            additionalProperties:
+              type: string
             type: object
         "404":
-          description: Not Found
+          description: User not found
           schema:
             additionalProperties:
               type: string
             type: object
         "500":
-          description: Internal Server Error
+          description: Internal server error
           schema:
             additionalProperties:
               type: string

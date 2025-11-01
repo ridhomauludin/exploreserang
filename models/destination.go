@@ -21,6 +21,7 @@ type Destination struct {
 	CreatedAt        time.Time      `json:"created_at"`
 	Images           []Image        `json:"images" gorm:"foreignKey:DestinationID"`
 	VideoContents    []VideoContent `json:"video_contents" gorm:"foreignKey:DestinationID"`
+	Reviews          []Review       `json:"reviews" gorm:"foreignKey:DestinationID" swaggerignore:"true"`
 }
 
 func (b *Destination) AfterCreate(tx *gorm.DB) (err error) {

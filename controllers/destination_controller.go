@@ -7,11 +7,17 @@ import (
 	"backend/request"
 	"backend/response"
 	"encoding/json"
+	"fmt"
+	"io"
 	"math"
+	"mime/multipart"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"gorm.io/gorm"
@@ -35,22 +41,27 @@ type CreateDestinationAssetsInput struct {
 // @Failure 500 {object} map[string]string
 // @Router /destination [post]
 func CreateDestination(c echo.Context) error {
-	// Decode JSON body
+	contentType := c.Request().Header.Get("Content-Type")
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		return createDestinationFromMultipart(c)
+	}
+	return createDestinationFromJSON(c)
+}
+
+func createDestinationFromJSON(c echo.Context) error {
 	jsonBody := new(request.CreateDestinationInput)
 	if err := json.NewDecoder(c.Request().Body).Decode(jsonBody); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid JSON body"})
 	}
 
-	// Cari City berdasarkan nama
 	var city models.City
 	if err := config.DB.Where("name = ?", jsonBody.City).First(&city).Error; err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
 	}
 
-	// Buat destinasi baru
 	destination := models.Destination{
 		Name:             jsonBody.Name,
-		CityID:           city.ID, // Gunakan ID dari City yang ditemukan
+		CityID:           city.ID,
 		Position:         jsonBody.Position,
 		Address:          jsonBody.Address,
 		OperationalHours: jsonBody.OperationalHours,
@@ -60,7 +71,6 @@ func CreateDestination(c echo.Context) error {
 		Description:      jsonBody.Description,
 	}
 
-	// Simpan destinasi ke database
 	if err := config.DB.Create(&destination).Error; err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to create destination"})
 	}
@@ -74,7 +84,6 @@ func CreateDestination(c echo.Context) error {
 		}
 	}
 
-	//video
 	for i := 0; i < len(jsonBody.Video); i++ {
 		video := new(models.VideoContent)
 		video.DestinationID = destination.ID
@@ -86,12 +95,54 @@ func CreateDestination(c echo.Context) error {
 		}
 	}
 
-	// Muat ulang destinasi dengan properti City
 	if err := config.DB.Preload("City").Preload("Images").Preload("VideoContents").First(&destination, destination.ID).Error; err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to fetch destination with related data"})
 	}
 
-	// Kembalikan respons dengan properti City yang lengkap
+	return c.JSON(http.StatusOK, destination)
+}
+
+func createDestinationFromMultipart(c echo.Context) error {
+	name := strings.TrimSpace(c.FormValue("name"))
+	cityName := strings.TrimSpace(c.FormValue("city"))
+
+	if name == "" || cityName == "" {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Name and city are required"})
+	}
+
+	var city models.City
+	if err := config.DB.Where("name = ?", cityName).First(&city).Error; err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
+	}
+
+	ticketPrice, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("ticket_price")), 64)
+	position, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("position")), 64)
+
+	destination := models.Destination{
+		Name:             name,
+		CityID:           city.ID,
+		Position:         position,
+		Address:          strings.TrimSpace(c.FormValue("address")),
+		OperationalHours: strings.TrimSpace(c.FormValue("operational_hours")),
+		TicketPrice:      ticketPrice,
+		Category:         strings.TrimSpace(c.FormValue("category")),
+		Facilities:       strings.TrimSpace(c.FormValue("facilities")),
+		Description:      strings.TrimSpace(c.FormValue("description")),
+	}
+
+	if err := config.DB.Create(&destination).Error; err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to create destination"})
+	}
+
+	if err := handleDestinationImagesUpload(c, destination.ID); err != nil {
+		config.DB.Delete(&destination)
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to store destination images"})
+	}
+
+	if err := config.DB.Preload("City").Preload("Images").Preload("VideoContents").First(&destination, destination.ID).Error; err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to fetch destination with related data"})
+	}
+
 	return c.JSON(http.StatusOK, destination)
 }
 
@@ -109,47 +160,51 @@ func CreateDestination(c echo.Context) error {
 // @Failure 500 {object} map[string]string
 // @Router /destinations/{id} [put]
 func UpdateDestination(c echo.Context) error {
-	// Ambil ID destinasi dari parameter URL
 	id := c.Param("id")
 	destinationID, err := strconv.Atoi(id)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "ID destinasi tidak valid"})
 	}
 
-	// Parse body request ke struct Input
+	contentType := c.Request().Header.Get("Content-Type")
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		return updateDestinationFromMultipart(c, destinationID)
+	}
+	return updateDestinationFromJSON(c, destinationID)
+}
+
+func updateDestinationFromJSON(c echo.Context, destinationID int) error {
 	jsonBody := new(request.CreateDestinationInput)
 	if err := json.NewDecoder(c.Request().Body).Decode(jsonBody); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid JSON body"})
 	}
 
-	// Cari destinasi berdasarkan ID
 	var destination models.Destination
 	if err := config.DB.First(&destination, destinationID).Error; err != nil {
 		return c.JSON(http.StatusNotFound, map[string]string{"message": "Destinasi tidak ditemukan"})
 	}
 
-	// Cari CityID berdasarkan nama kota
 	var city models.City
 	if err := config.DB.Where("name = ?", jsonBody.City).First(&city).Error; err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
 	}
 
-	// Perbarui data destinasi
 	destination.Name = jsonBody.Name
-	destination.CityID = city.ID // Gunakan CityID yang benar
+	destination.CityID = city.ID
 	destination.Address = jsonBody.Address
 	destination.OperationalHours = jsonBody.OperationalHours
 	destination.TicketPrice = jsonBody.TicketPrice
 	destination.Category = jsonBody.Category
 	destination.Facilities = jsonBody.Facilities
+	destination.Description = jsonBody.Description
+	destination.Position = jsonBody.Position
 
-	// Simpan perubahan ke database
 	if err := config.DB.Save(&destination).Error; err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui destinasi"})
 	}
 
-	config.DB.Where("destination_id = ?", destination.ID).Delete(&destination.Images)
-	config.DB.Where("destination_id = ?", destination.ID).Delete(&destination.VideoContents)
+	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.Image{})
+	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.VideoContent{})
 
 	for i := 0; i < len(jsonBody.Image); i++ {
 		image := new(models.Image)
@@ -160,7 +215,6 @@ func UpdateDestination(c echo.Context) error {
 		}
 	}
 
-	//video
 	for i := 0; i < len(jsonBody.Video); i++ {
 		video := new(models.VideoContent)
 		video.DestinationID = destination.ID
@@ -172,8 +226,147 @@ func UpdateDestination(c echo.Context) error {
 		}
 	}
 
-	// Kembalikan respons berhasil
 	return c.JSON(http.StatusOK, map[string]string{"message": "Destinasi berhasil diperbarui"})
+}
+
+func updateDestinationFromMultipart(c echo.Context, destinationID int) error {
+	var destination models.Destination
+	if err := config.DB.First(&destination, destinationID).Error; err != nil {
+		return c.JSON(http.StatusNotFound, map[string]string{"message": "Destinasi tidak ditemukan"})
+	}
+
+	name := strings.TrimSpace(c.FormValue("name"))
+	cityName := strings.TrimSpace(c.FormValue("city"))
+
+	if name == "" || cityName == "" {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Name and city are required"})
+	}
+
+	var city models.City
+	if err := config.DB.Where("name = ?", cityName).First(&city).Error; err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
+	}
+
+	ticketPrice, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("ticket_price")), 64)
+	position, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("position")), 64)
+
+	destination.Name = name
+	destination.CityID = city.ID
+	destination.Address = strings.TrimSpace(c.FormValue("address"))
+	destination.OperationalHours = strings.TrimSpace(c.FormValue("operational_hours"))
+	destination.TicketPrice = ticketPrice
+	destination.Category = strings.TrimSpace(c.FormValue("category"))
+	destination.Facilities = strings.TrimSpace(c.FormValue("facilities"))
+	destination.Description = strings.TrimSpace(c.FormValue("description"))
+	destination.Position = position
+
+	if err := config.DB.Save(&destination).Error; err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui destinasi"})
+	}
+
+	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.Image{})
+	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.VideoContent{})
+
+	if err := handleDestinationImagesUpload(c, destination.ID); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to store destination images"})
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{"message": "Destinasi berhasil diperbarui"})
+}
+
+func handleDestinationImagesUpload(c echo.Context, destinationID uint) error {
+	form, err := c.MultipartForm()
+	if err != nil {
+		return nil
+	}
+
+	if form == nil {
+		return nil
+	}
+
+	if files, ok := form.File["images"]; ok {
+		for _, file := range files {
+			if file == nil || file.Size == 0 {
+				continue
+			}
+			savedPath, err := saveUploadedFile(file)
+			if err != nil {
+				return err
+			}
+
+			image := models.Image{
+				DestinationID: destinationID,
+				URL:           savedPath,
+			}
+			if err := config.DB.Create(&image).Error; err != nil {
+				return err
+			}
+		}
+	}
+
+	if links, ok := form.Value["image_links"]; ok {
+		for _, link := range links {
+			trimmed := strings.TrimSpace(link)
+			if trimmed == "" {
+				continue
+			}
+			image := models.Image{
+				DestinationID: destinationID,
+				URL:           trimmed,
+			}
+			if err := config.DB.Create(&image).Error; err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func saveUploadedFile(fileHeader *multipart.FileHeader) (string, error) {
+	src, err := fileHeader.Open()
+	if err != nil {
+		return "", err
+	}
+	defer src.Close()
+
+	destinationDir := filepath.Join("assets", "destinations")
+	if err := os.MkdirAll(destinationDir, os.ModePerm); err != nil {
+		return "", err
+	}
+
+	filename := fmt.Sprintf("%d-%s", time.Now().UnixNano(), sanitizeFilename(fileHeader.Filename))
+	fullPath := filepath.Join(destinationDir, filename)
+
+	dst, err := os.Create(fullPath)
+	if err != nil {
+		return "", err
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, src); err != nil {
+		return "", err
+	}
+
+	return filepath.ToSlash(fullPath), nil
+}
+
+func sanitizeFilename(name string) string {
+	base := filepath.Base(name)
+	base = strings.ReplaceAll(base, " ", "_")
+	invalidChars := `<>:"/\|?*`
+	builder := strings.Builder{}
+	for _, r := range base {
+		if strings.ContainsRune(invalidChars, r) {
+			continue
+		}
+		builder.WriteRune(r)
+	}
+	result := builder.String()
+	if result == "" {
+		result = fmt.Sprintf("file-%d", time.Now().UnixNano())
+	}
+	return result
 }
 
 // DeleteDestination godoc
@@ -343,6 +536,9 @@ func GetDetailDestination(c echo.Context) error {
 		Preload("City").
 		Preload("Images").
 		Preload("VideoContents").
+		Preload("Reviews", func(db *gorm.DB) *gorm.DB {
+			return db.Order("created_at DESC").Preload("User")
+		}).
 		First(&destination, "id = ?", id).Error
 
 	if err != nil {
@@ -362,6 +558,13 @@ func GetDetailDestination(c echo.Context) error {
 		}
 	}
 
+	averageRating, reviewCount, err := calculateReviewStats(destination.ID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to calculate review statistics"})
+	}
+
+	reviewResponses := convertReviewsToResponse(destination.Reviews)
+
 	// Populate the response struct with the destination details
 	destinationResponse = response.DestinationResponse{
 		ID:               destination.ID,
@@ -377,6 +580,13 @@ func GetDetailDestination(c echo.Context) error {
 		CreatedAt:        destination.CreatedAt,
 		Images:           convertImagesToResponse(destination.Images),
 		VideoContents:    convertVideosToResponse(destination.VideoContents),
+		ReviewCount:      reviewCount,
+		Reviews:          reviewResponses,
+	}
+
+	if reviewCount > 0 {
+		avg := averageRating
+		destinationResponse.AverageRating = &avg
 	}
 
 	// Return the response
