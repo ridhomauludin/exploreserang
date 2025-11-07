@@ -112,7 +112,6 @@ Deskripsi: ${description}\n`;
 
     // Kirim prompt ke AI
     const aiResponse = await getGeminiResponse(
-      import.meta.env.VITE_API_KEY_GEMINI,
       destinationSpecificPrompt,
       chatHistory
     );
@@ -128,7 +127,15 @@ Deskripsi: ${description}\n`;
     setPrompt("");
   } catch (err) {
     console.error("Error:", err);
-    setError("Terjadi kesalahan saat menghasilkan konten.");
+    if (err?.message?.includes("Gemini API key")) {
+      setError(
+        "AI assistant belum dikonfigurasi. Tambahkan VITE_API_KEY_GEMINI pada file .env dan restart aplikasi."
+      );
+    } else {
+      const fallbackMessage =
+        err?.message || "Terjadi kesalahan saat menghasilkan konten.";
+      setError(fallbackMessage);
+    }
   } finally {
     setLoading(false);
   }

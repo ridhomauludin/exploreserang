@@ -7,7 +7,7 @@ import PlainCard from "../../components/Admin/PlainCard";
 import LabelInput from "../../components/Admin/LabelInput";
 import SelectInput from "../../components/Admin/SelectInput";
 import { Button } from "flowbite-react";
-import { FaTimes, FaEdit, FaSave, FaPlus } from "react-icons/fa";
+import { FaTimes, FaEdit, FaSave, FaStar, FaRegCommentDots } from "react-icons/fa";
 import axiosInstance from "../../api/axiosInstance";
 
 const availableFacilities = [
@@ -223,6 +223,27 @@ const DetailDestination = () => {
 
   if (!data) return <div>Loading...</div>;
 
+  const latestReview =
+    Array.isArray(data.reviews) && data.reviews.length > 0
+      ? data.reviews[0]
+      : null;
+  const formattedAverageRating =
+    typeof data.average_rating === "number" && !Number.isNaN(data.average_rating)
+      ? data.average_rating.toFixed(1)
+      : "–";
+  const totalReviews =
+    typeof data.review_count === "number" && !Number.isNaN(data.review_count)
+      ? data.review_count
+      : 0;
+  const formatDate = (date) => {
+    if (!date) return "-";
+    try {
+      return new Date(date).toLocaleString();
+    } catch {
+      return date;
+    }
+  };
+
   return (
     <div>
       <PlainCard
@@ -230,6 +251,70 @@ const DetailDestination = () => {
         title="Detail Destination"
         description={isEditing ? "Edit Destination" : "View Destination"}
       />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-lg p-5">
+          <div className="flex items-center justify-between text-gray-500">
+            <span className="text-sm font-medium">Average Rating</span>
+            <FaStar className="text-yellow-400" size={18} />
+          </div>
+          <p className="text-4xl font-bold text-gray-900 mt-4">
+            {formattedAverageRating}
+          </p>
+          <p className="text-xs text-gray-500 mt-2">
+            Based on {totalReviews} {totalReviews === 1 ? "review" : "reviews"}
+          </p>
+        </div>
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-lg p-5">
+          <div className="flex items-center justify-between text-gray-500">
+            <span className="text-sm font-medium">Total Reviews</span>
+            <FaRegCommentDots className="text-sky-500" size={16} />
+          </div>
+          <p className="text-4xl font-bold text-gray-900 mt-4">
+            {totalReviews}
+          </p>
+          <p className="text-xs text-gray-500 mt-2">
+            Updated automatically from traveler submissions
+          </p>
+        </div>
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-lg p-5">
+          <p className="text-sm font-medium text-gray-500 mb-3">
+            Latest Review
+          </p>
+          {latestReview ? (
+            <>
+              <div className="flex items-center justify-between text-sm text-gray-700">
+                <span className="font-semibold">
+                  {latestReview.user?.first_name ||
+                    latestReview.user?.username ||
+                    "Traveler"}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {latestReview.created_at
+                    ? new Date(latestReview.created_at).toLocaleDateString()
+                    : "-"}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Rating {latestReview.rating}/5
+              </p>
+              {latestReview.comment ? (
+                <p className="mt-3 text-sm text-gray-600 border-l-4 border-sky-500 pl-3">
+                  {latestReview.comment}
+                </p>
+              ) : (
+                <p className="mt-3 text-sm text-gray-500">
+                  No comment was provided.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-gray-500">
+              There are no reviews for this destination yet.
+            </p>
+          )}
+        </div>
+      </div>
 
       <div className="flex flex-col md:flex-row gap-5 my-5 bg-white rounded-3xl shadow-lg p-6">
         <div className="flex flex-col gap-6 w-1/2">
@@ -452,6 +537,58 @@ const DetailDestination = () => {
           >
             Back
           </Button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-3xl shadow-lg p-6 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-800">
+              Traveler Reviews
+            </h2>
+            <p className="text-sm text-gray-500">
+              Showing every review message submitted for this destination
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-gray-500">
+            {totalReviews} {totalReviews === 1 ? "review" : "reviews"}
+          </span>
+        </div>
+        {data.reviews && data.reviews.length > 0 ? (
+          <div className="space-y-4">
+            {data.reviews.map((review) => (
+              <div
+                key={review.id}
+                className="border border-gray-100 rounded-2xl p-4 shadow-sm"
+              >
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">
+                      {review.user?.first_name ||
+                        review.user?.username ||
+                        "Traveler"}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {formatDate(review.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    <FaStar className="text-yellow-400" />
+                    <span>{review.rating}/5</span>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-gray-700 whitespace-pre-wrap">
+                  {review.comment && review.comment.trim().length > 0
+                    ? review.comment
+                    : "No comment provided."}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-500">
+            No reviews have been submitted yet.
+          </p>
         )}
       </div>
     </div>

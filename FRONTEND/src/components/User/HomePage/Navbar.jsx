@@ -32,17 +32,15 @@ const NavigationBar = () => {
       }`}
     >
       <Navbar fluid rounded className="bg-white">
-        <Navbar.Brand>
-          <Link
-            to={user ? "/home" : "/"}
-            className="flex items-center md:ml-12"
-          >
-            <img
-              src="/logo2.png" // Sesuaikan dengan logo Anda
-              className="h-6 sm:h-9"
-              alt="TripWise Logo"
-            />
-          </Link>
+        <Navbar.Brand
+          href={user ? "/home" : "/"}
+          className="flex items-center md:ml-12"
+        >
+          <img
+            src="/logo2.png" // Sesuaikan dengan logo Anda
+            className="h-6 sm:h-9"
+            alt="TripWise Logo"
+          />
         </Navbar.Brand>
         <div className="flex md:order-2 md:mr-12">
           {user ? (
