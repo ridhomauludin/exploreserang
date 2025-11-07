@@ -9,6 +9,7 @@ import (
 func InitRoutes(e *echo.Echo) {
 	e.GET("/dashboard/count-data", controllers.GetDashboardDataHandler)
 	e.GET("/dashboard/graphic", controllers.GetDashboardGraphicDataHandler)
+	e.GET("/dashboard/destination-stats", controllers.GetDestinationStatsHandler)
 
 	userGroup := e.Group("/user", middlewares.AuthorizedAccess)
 	userGroup.GET("", controllers.GetAllUserHandler)
