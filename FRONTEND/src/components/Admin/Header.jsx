@@ -7,8 +7,8 @@ const Header = () => {
 
   return (
     <Navbar fluid rounded className="border-b w-full border-b-[#ABB1BC] sticky">
-      <Navbar.Brand href="/">
-        <img src="/logo2.png" alt="Tripwise Logo" />
+      <Navbar.Brand href="/" aria-label="Home">
+        <div className="h-8 w-24" aria-hidden="true" />
       </Navbar.Brand>
       <div className="flex flex-row gap-3">
         <Avatar img="" alt="Logo Profile" rounded />

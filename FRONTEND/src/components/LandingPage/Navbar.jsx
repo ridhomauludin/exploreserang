@@ -33,12 +33,8 @@ const NavigationBar = () => {
       }`}
     >
       {/* Logo */}
-      <Navbar.Brand href="/">
-        <img
-          src="/logo2.png" // Sesuaikan dengan logo Anda
-          className="md:ml-14 h-6 sm:h-9"
-          alt="TripWise Logo"
-        />
+      <Navbar.Brand href="/" aria-label="Home">
+        <div className="md:ml-14 h-6 w-24 sm:h-9" aria-hidden="true" />
       </Navbar.Brand>
 
       {/* Login dan Button Get Started */}

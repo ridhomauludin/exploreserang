@@ -4,7 +4,7 @@ export default function RegisterHeader() {
   return (
     <div>
       <div className="pb-3 sm:pb-4">
-        <img src="/logo2.png" alt="logo" className="w-32 mx-auto" />
+        <div className="w-32 h-12 mx-auto" aria-hidden="true" />
       </div>
       <h2 className="text-2xl md:text-3xl font-bold mb-2 sm:mb-4 leading-5 dark:text-white">
         Start Your Adventure!

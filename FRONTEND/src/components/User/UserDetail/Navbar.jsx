@@ -13,8 +13,8 @@ const HeaderProfile = () => {
       rounded
       className="border-b w-full border-b-[#ABB1BC] sticky top-0 bg-white z-10"
     >
-      <Navbar.Brand href="/home">
-        <img src="/logo2.png" alt="Tripwise Logo" className="h-8 sm:h-10" />
+      <Navbar.Brand href="/home" aria-label="Home">
+        <div className="h-8 w-24 sm:h-10" aria-hidden="true" />
       </Navbar.Brand>
       <div className="flex flex-row gap-3 items-center">
         <div className="hidden md:block">

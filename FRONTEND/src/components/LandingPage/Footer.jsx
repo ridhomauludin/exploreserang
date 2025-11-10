@@ -6,11 +6,7 @@ const CustomFooter = () => (
     <div className="flex flex-col md:flex-row items-start justify-between mx-auto gap-20 md:gap-36 px-4 md:px-20">
       {/* Kolom Logo dan Deskripsi */}
       <div className="flex flex-col w-full md:max-w-[330px] text-center md:text-left">
-        <Footer.Brand
-          href="#"
-          src="/logo2.png" // Ganti dengan URL logo Anda
-          alt="TripWise Logo"
-        />
+        <div className="h-12 w-32" aria-hidden="true" />
         <p className="mt-5 text-gray-600 text-sm text-left">
           TripWise empowers travelers with access to sustainable destination
           guides, personalized routes, cultural exchanges, and environmental

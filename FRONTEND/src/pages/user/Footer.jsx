@@ -9,12 +9,9 @@ const Footers = () => (
         <div className="flex flex-col  md:flex-row items-start justify-between mx-auto gap-10  ">
           {/* Kolom Logo dan Deskripsi */}
           <div className="flex flex-col w-full text-center   md:ml-20 md:text-left">
-            <Footer.Brand
-              href="#"
-              src="/logo2.png" // Ganti dengan URL logo Anda
-              alt="TripWise Logo"
-              className="flex justify-center md:justify-start"
-            />
+            <div className="flex justify-center md:justify-start">
+              <div className="h-12 w-32" aria-hidden="true" />
+            </div>
             <ul className="mt-5 text-gray-600 text-sm space-y-3">
               <li className="flex flex-col items-center md:flex-row md:items-start md:gap-2">
                 <span className="font-semibold">Phone:</span>
