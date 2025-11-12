@@ -8,9 +8,9 @@ import { postCategories } from "../../utils/apiUtils";
 
 // Data kategori
 const categories = [
-  { name: "Nature", image: "/Category/nature.jpg" },
-  { name: "Culture", image: "/Category/culture.jpg" },
-  { name: "Ecotourism", image: "/Category/Ecotourism.jpg" },
+  { name: "Nature", image: "/Category/nature.png" },
+  { name: "Culture", image: "/Category/historical.png" },
+  { name: "Ecotourism", image: "/Category/recreational.png" },
 ];
 
 const CategoryPage = () => {
@@ -153,8 +153,8 @@ const CategoryPage = () => {
       <Header title="Choose Your Style of Adventure!" />
 
       <p className="text-gray-600 text-center mt-2 max-w-lg">
-        Everyone's got their own vibe, and so do you! Select what suits you, and
-        we'll offer tailored recommendations.
+        Everyone&apos;s got their own vibe, and so do you! Select what suits
+        you, and we&apos;ll offer tailored recommendations.
       </p>
 
       {feedback && (
@@ -188,7 +188,7 @@ const CategoryPage = () => {
           disabled={isProcessing || selectedCategories.length === 0}
           isProcessing={isProcessing}
         >
-          I'm Ready to Explore
+          I&apos;m Ready to Explore
         </Button>
       </div>
     </div>

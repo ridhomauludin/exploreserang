@@ -8,12 +8,12 @@ const HeroImageSection = ({
   destinationName,
 }) => {
   const categoryFallbackMap = {
-    nature: "/Category/nature.jpg",
-    "eco tourism": "/Category/Ecotourism.jpg",
-    ecotourism: "/Category/Ecotourism.jpg",
-    "eco-tourism": "/Category/Ecotourism.jpg",
-    culture: "/Category/culture.jpg",
-    historical: "/Category/culture.jpg",
+    nature: "/Category/nature.png",
+    "eco tourism": "/Category/recreational.png",
+    ecotourism: "/Category/recreational.png",
+    "eco-tourism": "/Category/recreational.png",
+    culture: "/Category/historical.png",
+    historical: "/Category/historical.png",
   };
 
   const placeholderImage = "/LandingPage/Hero-Section.jpg";
