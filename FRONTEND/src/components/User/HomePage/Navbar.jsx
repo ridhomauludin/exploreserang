@@ -37,7 +37,11 @@ const NavigationBar = () => {
           className="flex items-center md:ml-12"
           aria-label="Home"
         >
-          <div className="h-6 w-24 sm:h-9" aria-hidden="true" />
+          <img
+            src="/logo2.png"
+            alt="TripWise logo"
+            className="h-10 w-auto sm:h-14"
+          />
         </Navbar.Brand>
         <div className="flex md:order-2 md:mr-12">
           {user ? (

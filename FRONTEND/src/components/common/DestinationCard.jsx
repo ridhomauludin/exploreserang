@@ -19,6 +19,7 @@ const DestinationCard = ({ destination }) => {
     "eco-tourism": "/Category/recreational.png",
     culture: "/Category/historical.png",
     historical: "/Category/historical.png",
+    recreational: "/Category/recreational.png",
   };
 
   const resolveImageUrl = (url) => {

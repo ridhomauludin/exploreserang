@@ -14,7 +14,11 @@ const HeaderProfile = () => {
       className="border-b w-full border-b-[#ABB1BC] sticky top-0 bg-white z-10"
     >
       <Navbar.Brand href="/home" aria-label="Home">
-        <div className="h-8 w-24 sm:h-10" aria-hidden="true" />
+        <img
+          src="/logo2.png"
+          alt="TripWise logo"
+          className="h-12 w-auto sm:h-16"
+        />
       </Navbar.Brand>
       <div className="flex flex-row gap-3 items-center">
         <div className="hidden md:block">

@@ -34,7 +34,11 @@ const NavigationBar = () => {
     >
       {/* Logo */}
       <Navbar.Brand href="/" aria-label="Home">
-        <div className="md:ml-14 h-6 w-24 sm:h-9" aria-hidden="true" />
+        <img
+          src="/logo2.png"
+          alt="TripWise logo"
+          className="h-12 w-auto sm:h-16 md:ml-14"
+        />
       </Navbar.Brand>
 
       {/* Login dan Button Get Started */}

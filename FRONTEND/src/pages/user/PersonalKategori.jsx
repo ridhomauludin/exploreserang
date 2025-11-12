@@ -9,27 +9,30 @@ import { postCategories } from "../../utils/apiUtils";
 // Data kategori
 const categories = [
   { name: "Nature", image: "/Category/nature.png" },
-  { name: "Culture", image: "/Category/historical.png" },
-  { name: "Ecotourism", image: "/Category/recreational.png" },
+  { name: "Historical", image: "/Category/historical.png" },
+  { name: "Recreational", image: "/Category/recreational.png" },
 ];
 
 const CategoryPage = () => {
   const navigate = useNavigate();
   const registerAuth = useAuthStore((state) => state.registerAuth);
   const auth = useAuthStore((state) => state.auth);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const setAuth = useAuthStore((state) => state.setAuth);
   const setRegisterAuth = useAuthStore((state) => state.setRegisterAuth);
-  const activeSession = registerAuth ?? auth;
+  const activeSession = auth ?? registerAuth;
 
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
+    if (!hasHydrated) return;
+
     if (!activeSession) {
       navigate("/login", { replace: true });
     }
-  }, [activeSession, navigate]);
+  }, [activeSession, navigate, hasHydrated]);
 
   const presetCategories = useMemo(() => {
     if (!activeSession?.category) return [];
@@ -142,6 +145,10 @@ const CategoryPage = () => {
       setIsProcessing(false);
     }
   };
+
+  if (!hasHydrated) {
+    return null;
+  }
 
   if (!activeSession) {
     return null;

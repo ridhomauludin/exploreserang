@@ -88,8 +88,8 @@ const ReusableTable = ({
 
             {/* Kolom Aksi Opsional */}
             {actionColumn && (
-              <Table.HeadCell className="bg-[#0EA5E9]">
-                <span className="sr-only">Actions</span>
+              <Table.HeadCell className="bg-[#0EA5E9] font-bold">
+                Actions
               </Table.HeadCell>
             )}
           </Table.Head>

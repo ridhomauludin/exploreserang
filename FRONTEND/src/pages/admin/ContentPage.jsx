@@ -152,7 +152,6 @@ const ContentPage = () => {
             route="content"
             itemsPerPage={10}
             onRowClick={handleRowClick}
-            actionColumn={false}
           />
         ) : (
           <div className="bg-white w-full flex items-center justify-center">
