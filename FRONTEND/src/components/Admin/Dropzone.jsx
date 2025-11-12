@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { FileInput, Label } from "flowbite-react";
+import { FileInput } from "flowbite-react";
 
 const Dropzone = ({ onFileUpload, className }) => {
   const [preview, setPreview] = useState(null);

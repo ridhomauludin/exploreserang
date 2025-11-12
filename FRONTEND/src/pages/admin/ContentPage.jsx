@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import SearchCard from "../../components/Admin/SearchCard";
 import Card from "../../components/Admin/Card";
@@ -7,55 +7,52 @@ import ReusableTable from "../../components/Admin/ReusableTable";
 import { FaPlay } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
+const expandVideoContents = (destinations = []) => {
+  const expandedData = [];
+
+  destinations.forEach((destination) => {
+    if (!destination.video_contents || destination.video_contents.length === 0) {
+      expandedData.push({
+        id: destination.id,
+        name: destination.name,
+        description: destination.description,
+        video_contents: [],
+      });
+    } else {
+      destination.video_contents.forEach((video) => {
+        expandedData.push({
+          id: destination.id,
+          name: destination.name,
+          description: destination.description,
+          video_contents: [video],
+        });
+      });
+    }
+  });
+
+  return expandedData;
+};
+
 const ContentPage = () => {
   const [content, setContent] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
-  const extractVideoContents = (destinations) => {
-    const expandedData = [];
-
-    destinations.forEach((destination) => {
-      if (
-        !destination.video_contents ||
-        destination.video_contents.length === 0
-      ) {
-        expandedData.push({
-          id: destination.id,
-          name: destination.name,
-          description: destination.description,
-          video_contents: [],
-        });
-      } else {
-        destination.video_contents.forEach((video) => {
-          expandedData.push({
-            id: destination.id,
-            name: destination.name,
-            description: destination.description,
-            video_contents: [video],
-          });
-        });
-      }
-    });
-
-    return expandedData;
-  };
-
-  const fetchContent = async (name = "") => {
+  const fetchContent = useCallback(async (name = "") => {
     try {
       const response = await axiosInstance.get("/destination", {
         params: { name },
       });
 
       const data = response.data.destinations;
-      const expandedData = extractVideoContents(data);
+      const expandedData = expandVideoContents(data);
       console.log(expandedData);
       setContent(expandedData);
     } catch (error) {
       console.error(error);
       setContent([]);
     }
-  };
+  }, []);
 
   const column = [
     { key: "name", label: "Destination Name" },
@@ -97,7 +94,7 @@ const ContentPage = () => {
 
   useEffect(() => {
     fetchContent();
-  }, []);
+  }, [fetchContent]);
 
   const handleSearch = (search) => {
     setSearchTerm(search);

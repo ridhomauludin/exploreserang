@@ -21,7 +21,7 @@ const ReviewSection = ({
   useEffect(() => {
     setRating(existingReview?.rating || 0);
     setComment(existingReview?.comment || "");
-  }, [existingReview?.id]);
+  }, [existingReview?.id, existingReview?.rating, existingReview?.comment]);
 
   const isEditing = useMemo(
     () => Boolean(existingReview && existingReview?.id),

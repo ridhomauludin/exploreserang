@@ -5,7 +5,6 @@ import PlainCard from "../../components/Admin/PlainCard";
 import SelectInput from "../../components/Admin/SelectInput";
 import LabelInput from "../../components/Admin/LabelInput";
 import { Button } from "flowbite-react";
-import { FaPlus, FaTrash } from "react-icons/fa6";
 
 const AddContentPage = () => {
   const [formData, setFormData] = useState({
@@ -146,10 +145,6 @@ const AddContentPage = () => {
       return;
     }
 
-    const filteredImageLinks = formData.link_images.filter(
-      (link) => link.trim() !== ""
-    );
-
     const payload = {
       destinationID: parseInt(formData.destinationId),
       video_contents: [
@@ -163,7 +158,7 @@ const AddContentPage = () => {
 
     try {
       console.log(payload);
-      const response = await axiosInstance.post("/destination/assets", payload);
+      await axiosInstance.post("/destination/assets", payload);
       navigate("/dashboard/content");
     } catch (error) {
       console.error(

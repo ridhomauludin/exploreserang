@@ -35,15 +35,13 @@ export const getGeminiResponse = async (prompt, chatHistory) => {
 
     // Mulai sesi chat menggunakan riwayat chat yang ada
     const chat = model.startChat({ history: chatHistory });
-    const result = await chat.sendMessageStream(prompt);
+    const result = await chat.sendMessage(prompt);
+    const aiResponse =
+      typeof result.response?.text === "function"
+        ? result.response.text()
+        : "";
 
-    // Gabungkan hasil stream menjadi teks utuh
-    let aiResponse = "";
-    for await (const chunk of result.stream) {
-      aiResponse += chunk.text();
-    }
-
-    return aiResponse; // Kembalikan respon AI
+    return aiResponse.trim();
   } catch (error) {
     console.error("Error in Gemini API call:", error);
     if (error?.message?.includes("404")) {

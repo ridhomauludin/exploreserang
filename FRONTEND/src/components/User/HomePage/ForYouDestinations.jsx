@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import DestinationCard from "../../common/DestinationCard";
 import SkeletonCard from "../../common/SkeletonCard";
@@ -16,10 +16,14 @@ const ForYouDestinations = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const selectedCategories = userCategory
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const selectedCategories = useMemo(
+    () =>
+      userCategory
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    [userCategory]
+  );
 
   useEffect(() => {
     if (!userId || selectedCategories.length === 0) {
@@ -42,7 +46,7 @@ const ForYouDestinations = () => {
     };
 
     loadDestinations();
-  }, [userId, selectedCategories.join(",")]);
+  }, [userId, selectedCategories]);
 
   const renderContent = () => {
     if (!userId) {

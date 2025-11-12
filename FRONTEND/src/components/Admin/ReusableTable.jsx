@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Table, Pagination } from "flowbite-react";
-import { FaTrashAlt, FaEdit } from "react-icons/fa";
+import { FaTrashAlt } from "react-icons/fa";
 import ConfirmationModal from "../ConfirmationModal";
 import { useNavigate } from "react-router-dom";
 import TruncatedText from "./TruncatedText";

@@ -29,6 +29,7 @@ func InitRoutes(e *echo.Echo) {
 	destinationGroup.GET("/personalized", controllers.GetPersonalizedDestinationByUser)
 	destinationGroup.GET("/nearby", controllers.GetNearbyDestinations)
 	destinationGroup.GET("/popular", controllers.GetPopularDestinations)
+	destinationGroup.GET("/ai/recommendations", controllers.GetAIRecommendations)
 	destinationGroup.GET("/:id/reviews", controllers.GetReviewsByDestination)
 	destinationGroup.GET("/:id", controllers.GetDetailDestination)
 	destinationGroup.POST("/:id/reviews", controllers.CreateOrUpdateReview)

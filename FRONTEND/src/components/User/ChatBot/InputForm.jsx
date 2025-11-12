@@ -1,5 +1,5 @@
-import React, { useRef, useEffect } from "react";
-import { Textarea, Button } from "flowbite-react"; // Import Flowbite React components
+import { useRef, useEffect } from "react";
+import { Textarea } from "flowbite-react"; // Import Flowbite React components
 import { HiPaperAirplane } from "react-icons/hi";
 const InputForm = ({
   prompt,

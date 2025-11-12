@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, Alert } from "flowbite-react";
+import { Button, Alert } from "flowbite-react";
 import ChatWindow from "../../components/User/ChatBot/ChatWindow";
 import InputForm from "../../components/User/ChatBot/InputForm";
 import { handleChatSubmit } from "../../services/servicesgemini/chatUtilsGemini";

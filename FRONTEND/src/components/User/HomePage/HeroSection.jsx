@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { FaMapMarkerAlt } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import SearchInput from "../../common/SearchInput";
@@ -19,23 +19,34 @@ const HeroSection = () => {
   const [currentPlaceIndex, setCurrentPlaceIndex] = useState(0);
   const [places, setPlaces] = useState([]); // State untuk menyimpan data destinasi
 
-  // Fungsi untuk mengambil data dari endpoint
-  const fetchPlaces = async () => {
-    if (!userId) return; // Jika tidak ada ID, hentikan proses
-
-    try {
-      const response = await axiosInstance.get(
-        `/destination/personalized?user_id=${userId}`
-      );
-      setPlaces(response.data.data || []); // Simpan data dari API ke state
-    } catch (error) {
-      console.error("Error fetching places:", error);
-    }
-  };
-
   // Panggil fetchPlaces saat komponen mount
   useEffect(() => {
+    let isMounted = true;
+
+    const fetchPlaces = async () => {
+      if (!userId) {
+        if (isMounted) setPlaces([]);
+        return;
+      }
+
+      try {
+        const response = await axiosInstance.get(
+          `/destination/personalized?user_id=${userId}`
+        );
+        if (isMounted) {
+          setPlaces(response.data.data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching places:", error);
+        if (isMounted) setPlaces([]);
+      }
+    };
+
     fetchPlaces();
+
+    return () => {
+      isMounted = false;
+    };
   }, [userId]);
 
   // Update tempat secara otomatis setiap 6 detik
@@ -75,7 +86,7 @@ const HeroSection = () => {
           {/* Judul */}
           <h1 className="text-lg md:text-4xl font-bold mb-4 text-center leading-tight">
             Hi {username}
-            <br className="block " /> Let's find your next adventure!
+            <br className="block " /> Let&apos;s find your next adventure!
           </h1>
           <div className="flex justify-center space-x-2">
             <SearchInput value={searchQuery} onChange={setSearchQuery} />

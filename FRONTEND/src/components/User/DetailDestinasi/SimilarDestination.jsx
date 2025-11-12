@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchDestinations } from "../../../utils/apiUtils";
 import { fetchDestinationsAPI } from "../../../utils/apiUtils"; // Fungsi untuk cityId
 import DestinationCard from "../../common/DestinationCard";
@@ -7,7 +7,6 @@ import SkeletonCard from "../../common/SkeletonCard";
 const SimilarDestinations = ({ category, city, currentDestinationId }) => {
   const [similarDestinations, setSimilarDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchSimilarDestinations = async () => {
@@ -29,7 +28,7 @@ const SimilarDestinations = ({ category, city, currentDestinationId }) => {
 
         setSimilarDestinations(combinedDestinations);
       } catch (err) {
-        setError(err.message);
+        console.error("Failed to load similar destinations:", err);
       } finally {
         setLoading(false);
       }

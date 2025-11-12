@@ -78,6 +78,54 @@ export const fetchPopularDestinations = async () => {
   }
 };
 
+export const fetchAIRecommendations = async (userId) => {
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+
+  try {
+    const response = await axiosInstance.get(
+      "/destination/ai/recommendations",
+      {
+        params: { user_id: userId },
+      }
+    );
+    return (
+      response.data?.data || {
+        personalized: [],
+        nearby: [],
+        popular: [],
+      }
+    );
+  } catch (error) {
+    console.error("Error fetching AI recommendations:", error);
+    const status = error.response?.status;
+    if (status === 404) {
+      // Backend belum mendukung endpoint ini di lingkungan tertentu.
+      try {
+        const fallback = await fetchDestinations();
+        return {
+          personalized: fallback.slice(0, 6),
+          nearby: [],
+          popular: [],
+        };
+      } catch (fallbackError) {
+        console.error("Fallback recommendations failed:", fallbackError);
+      }
+      return {
+        personalized: [],
+        nearby: [],
+        popular: [],
+      };
+    }
+    const message =
+      error.response?.data?.meta?.message ||
+      error.response?.data?.message ||
+      "Failed to load AI recommendations.";
+    throw new Error(message);
+  }
+};
+
 export const fetchDestinationsAPI = async (cityId) => {
   const response = await axiosInstance.get(`/destination?city=${cityId}`);
   console.log(response);

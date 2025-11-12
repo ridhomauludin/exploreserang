@@ -42,7 +42,7 @@ const Testimonials = () => {
               className="bg-sky-100 mx-4 p-6 rounded-lg shadow-md flex flex-col items-center text-center  w-[340px] min-h-[300px] max-h-[350px] sm:w-[380px] sm:min-h-[250px] sm:max-h-[300px] hover:scale-105 transition-transform duration-300"
             >
               <p className="text-gray-700 mb-4 sm:line-clamp-3 w-[300px]">
-                "{testimonial.feedback}"
+                &ldquo;{testimonial.feedback}&rdquo;
               </p>
               <div className="flex items-center mt-10">
                 <img

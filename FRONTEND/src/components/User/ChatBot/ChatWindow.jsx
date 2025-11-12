@@ -1,6 +1,10 @@
 import ReactMarkdown from "react-markdown";
 import WelcomeChat from "./WelcomeChat";
 const ChatWindow = ({ chatHistory, loading, auth }) => {
+  const userAvatar = auth?.file || "/default-user.png";
+  const userName =
+    auth?.first_name || auth?.username || auth?.email || "Traveler";
+
   return (
     <div className="flex flex-col space-y-4 h-[560px] md:h-[500px] overflow-y-auto rounded-lg pt-0 p-4 mb-4 bg-white">
       {chatHistory.length === 0 && !loading ? (
@@ -14,8 +18,8 @@ const ChatWindow = ({ chatHistory, loading, auth }) => {
                   {chat.parts[0].text}
                 </p>
                 <img
-                  src={auth.file || "/default-user.png"}
-                  alt={auth.username}
+                  src={userAvatar}
+                  alt={userName}
                   className="w-10 h-10 rounded-full"
                 />
               </div>

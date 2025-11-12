@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SearchCard from "../../components/Admin/SearchCard";
 import Card from "../../components/Admin/Card";
@@ -85,7 +85,7 @@ const UserPage = () => {
         <Card
           title="Total User"
           totalData={filteredUserData.length}
-          icon={<FaUser Friends className="text-3xl" />}
+          icon={<FaUserFriends className="text-3xl" />}
         />
         <Card
           title="User Aktif"
@@ -95,7 +95,7 @@ const UserPage = () => {
         <Card
           title="User Nonaktif"
           totalData={filteredUserData.filter((user) => user.isActive).length}
-          icon={<FaUser Minus className="text-3xl" />}
+          icon={<FaUserMinus className="text-3xl" />}
         />
       </div>
       {loading ? (

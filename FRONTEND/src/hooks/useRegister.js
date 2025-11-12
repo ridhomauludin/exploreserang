@@ -18,7 +18,7 @@ const useRegister = () => {
     setSuccessMessage("");
 
     try {
-      const { province, ...payload } = values;
+      const { province: _province, ...payload } = values;
       const response = await registerUser(payload);
       console.log(response);
 

@@ -27,7 +27,7 @@ const AboutUs = () => (
           contributes to a better future for our planet.
         </p>
         <Button color="customBlue" className="mt-8 w-44" size="lg">
-          Let's Go Explore!
+          Let&apos;s Go Explore!
         </Button>
       </div>
 

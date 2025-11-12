@@ -1,8 +1,9 @@
-import React from "react";
 import useAuthStore from "../../../store/authStore";
+
 const WelcomeChat = () => {
   const { auth, registerAuth } = useAuthStore();
-  const user = auth || registerAuth;
+  const user = auth || registerAuth || {};
+
   return (
     <>
       <div className="flex flex-col items-center">
@@ -17,7 +18,7 @@ const WelcomeChat = () => {
       <div className="flex justify-start items-start space-x-3  p-6 rounded-lg ">
         {/* Avatar Bot */}
         <img
-          src="/Chat/chatbot.jpg" // Ganti dengan path gambar bot Anda
+          src="/Chat/chatbot.jpg"
           alt="Chatbot Avatar"
           className="w-8 h-8 rounded-full"
         />
@@ -25,8 +26,8 @@ const WelcomeChat = () => {
         {/* Pesan Bot */}
         <div className="text-gray-800 text-sm leading-relaxed bg-slate-100 p-4 rounded-lg rounded-tl-none">
           <p>
-            Hi there! 👋 I'm here to help you with your travel plans. How can I
-            assist you today? 😊
+            Hi there! I&apos;m here to help you with your travel plans. How can
+            I assist you today?
           </p>
         </div>
       </div>
@@ -35,3 +36,4 @@ const WelcomeChat = () => {
 };
 
 export default WelcomeChat;
+
