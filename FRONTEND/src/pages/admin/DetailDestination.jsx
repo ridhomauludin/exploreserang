@@ -7,8 +7,16 @@ import PlainCard from "../../components/Admin/PlainCard";
 import LabelInput from "../../components/Admin/LabelInput";
 import SelectInput from "../../components/Admin/SelectInput";
 import { Button } from "flowbite-react";
-import { FaTimes, FaEdit, FaSave, FaStar, FaRegCommentDots } from "react-icons/fa";
+import {
+  FaTimes,
+  FaEdit,
+  FaSave,
+  FaStar,
+  FaRegCommentDots,
+  FaTrashAlt,
+} from "react-icons/fa";
 import axiosInstance from "../../api/axiosInstance";
+import ConfirmationModal from "../../components/ConfirmationModal";
 
 const availableFacilities = [
   "Toilets",
@@ -35,10 +43,31 @@ const DetailDestination = () => {
   });
   const [existingImages, setExistingImages] = useState([]);
   const [selectedImages, setSelectedImages] = useState([]);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeletingDestination, setIsDeletingDestination] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleBack = () => {
     navigate(-1);
+  };
+
+  const handleDeleteDestination = async () => {
+    if (isDeletingDestination) {
+      return;
+    }
+
+    setIsDeletingDestination(true);
+    try {
+      await axiosInstance.delete(`/destination/${id}`);
+      alert("Destination deleted successfully.");
+      navigate("/dashboard/destination");
+    } catch (error) {
+      console.error(error);
+      alert("Failed to delete destination. Please try again.");
+    } finally {
+      setIsDeletingDestination(false);
+      setIsDeleteModalOpen(false);
+    }
   };
 
   useEffect(() => {
@@ -530,13 +559,22 @@ const DetailDestination = () => {
           </button>
         )}
         {!isEditing && (
-          <Button
-            onClick={handleBack}
-            className="flex items-center justify-center py-1 px-4 text-base min-w-[100px]"
-            color="customBlue"
-          >
-            Back
-          </Button>
+          <>
+            <Button
+              color="failure"
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="flex items-center justify-center py-2 px-4 text-base min-w-[100px]"
+            >
+              <FaTrashAlt size={17} className="mr-1" /> Delete
+            </Button>
+            <Button
+              onClick={handleBack}
+              className="flex items-center justify-center py-1 px-4 text-base min-w-[100px]"
+              color="customBlue"
+            >
+              Back
+            </Button>
+          </>
         )}
       </div>
 
@@ -591,6 +629,17 @@ const DetailDestination = () => {
           </p>
         )}
       </div>
+      <ConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          if (isDeletingDestination) return;
+          setIsDeleteModalOpen(false);
+        }}
+        onConfirm={handleDeleteDestination}
+        description={`Are you sure you want to delete "${data?.name ?? "this destination"}"? This action cannot be undone.`}
+        confirmText={isDeletingDestination ? "Deleting..." : "Yes, delete"}
+        cancelText="Cancel"
+      />
     </div>
   );
 };

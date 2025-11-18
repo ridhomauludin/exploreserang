@@ -7,9 +7,10 @@ import (
 )
 
 func InitRoutes(e *echo.Echo) {
-	e.GET("/dashboard/count-data", controllers.GetDashboardDataHandler)
-	e.GET("/dashboard/graphic", controllers.GetDashboardGraphicDataHandler)
-	e.GET("/dashboard/destination-stats", controllers.GetDestinationStatsHandler)
+	dashboardGroup := e.Group("/dashboard", middlewares.AdminOnly)
+	dashboardGroup.GET("/count-data", controllers.GetDashboardDataHandler)
+	dashboardGroup.GET("/graphic", controllers.GetDashboardGraphicDataHandler)
+	dashboardGroup.GET("/destination-stats", controllers.GetDestinationStatsHandler)
 
 	userGroup := e.Group("/user", middlewares.AuthorizedAccess)
 	userGroup.GET("", controllers.GetAllUserHandler)
@@ -37,6 +38,7 @@ func InitRoutes(e *echo.Echo) {
 	destinationVideoContentGroup := e.Group("/video-content")
 	destinationVideoContentGroup.GET("", controllers.GetAllVideoContents)
 	destinationVideoContentGroup.GET("/most", controllers.GetMostViewedVideoContent)
+	destinationVideoContentGroup.DELETE("/:id", controllers.DeleteVideoContent, middlewares.AdminOnly)
 
 	e.POST("/city", controllers.CreateCity)
 	e.GET("/city", controllers.GetCity)

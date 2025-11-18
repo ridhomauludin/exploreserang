@@ -60,11 +60,15 @@ func main() {
 	routes.InitRoutes(e)
 
 	// Start Server
-	err := godotenv.Load()
-	if err != nil {
-		log.Fatal("Error loading .env file")
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		log.Printf("main: failed loading .env: %v", err)
 	}
 
-	e.Logger.Fatal(e.Start(":" + os.Getenv("APP_PORT")))
+	port := os.Getenv("APP_PORT")
+	if port == "" {
+		port = "8000"
+	}
+
+	e.Logger.Fatal(e.Start(":" + port))
 
 }

@@ -666,6 +666,7 @@ func convertVideosToResponse(videos []models.VideoContent) []response.VideoConte
 	var videoResponses []response.VideoContent
 	for _, video := range videos {
 		videoResponses = append(videoResponses, response.VideoContent{
+			ID:            video.ID,
 			DestinationID: video.DestinationID,
 			Title:         video.Title,
 			URL:           video.URL,
@@ -1127,6 +1128,29 @@ func GetAllVideoContents(c echo.Context) error {
 		"message": "Video Contents fetched successfully",
 		"videos":  convertVideosToResponse(videos),
 	})
+}
+
+// DeleteVideoContent removes a single video content entry by its ID
+func DeleteVideoContent(c echo.Context) error {
+	idParam := c.Param("id")
+	videoID, err := strconv.Atoi(idParam)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid video content ID"})
+	}
+
+	var video models.VideoContent
+	if err := config.DB.First(&video, videoID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.JSON(http.StatusNotFound, map[string]string{"message": "Video content not found"})
+		}
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to find video content"})
+	}
+
+	if err := config.DB.Delete(&video).Error; err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to delete video content"})
+	}
+
+	return c.JSON(http.StatusOK, map[string]string{"message": "Video content deleted successfully"})
 }
 
 func UpdateDestinationAssetsHandler(c echo.Context) error {

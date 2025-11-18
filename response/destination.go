@@ -34,6 +34,7 @@ type Image struct {
 }
 
 type VideoContent struct {
+	ID            uint   `json:"id"`
 	DestinationID uint   `json:"destination_id"`
 	Title         string `json:"title"`
 	URL           string `json:"url"`

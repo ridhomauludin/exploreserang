@@ -14,6 +14,7 @@ const expandVideoContents = (destinations = []) => {
     if (!destination.video_contents || destination.video_contents.length === 0) {
       expandedData.push({
         id: destination.id,
+        videoId: null,
         name: destination.name,
         description: destination.description,
         video_contents: [],
@@ -22,6 +23,7 @@ const expandVideoContents = (destinations = []) => {
       destination.video_contents.forEach((video) => {
         expandedData.push({
           id: destination.id,
+          videoId: video.id,
           name: destination.name,
           description: destination.description,
           video_contents: [video],
@@ -103,10 +105,14 @@ const ContentPage = () => {
 
   const handleDelete = async (item) => {
     try {
-      await axiosInstance.delete(`/destination/${item.id}`);
+      if (item.videoId) {
+        await axiosInstance.delete(`/video-content/${item.videoId}`);
+      } else {
+        await axiosInstance.delete(`/destination/${item.id}`);
+      }
       fetchContent(searchTerm);
     } catch (error) {
-      console.error("Error deleting destination:", error);
+      console.error("Error deleting content:", error);
     }
   };
 

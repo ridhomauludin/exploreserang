@@ -25,6 +25,7 @@ import AddDestinationPage from "./pages/admin/AddDestinationPage";
 import ContentPage from "./pages/admin/ContentPage";
 import DetailContentPage from "./pages/admin/DetailContentPage";
 import AddContentPage from "./pages/admin/AddContentPage";
+import AdminRoute from "./routes/AdminRoute";
 
 function App() {
   return (
@@ -59,34 +60,36 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
           {/* Routes untuk Admin Layout */}
           {/* Routes untuk Admin Layout */}
-          <Route element={<AdminLayout />}>
-            <Route path="/dashboard" element={<OverviewPage />} />
-            <Route path="/dashboard/user" element={<UserPage />} />
-            <Route
-              path="/dashboard/user/detail/:id"
-              element={<UserDetailPage />}
-            />
-            <Route
-              path="/dashboard/destination"
-              element={<DestinationPage />}
-            />
-            <Route
-              path="/dashboard/destination/destination-details/:id"
-              element={<DetailDestination />}
-            />
-            <Route
-              path="/dashboard/destination/add-destination"
-              element={<AddDestinationPage />}
-            />
-            <Route path="/dashboard/content" element={<ContentPage />} />
-            <Route
-              path="/dashboard/content/content-details/:id"
-              element={<DetailContentPage />}
-            />
-            <Route
-              path="/dashboard/content/add-content"
-              element={<AddContentPage />}
-            />
+          <Route element={<AdminRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/dashboard" element={<OverviewPage />} />
+              <Route path="/dashboard/user" element={<UserPage />} />
+              <Route
+                path="/dashboard/user/detail/:id"
+                element={<UserDetailPage />}
+              />
+              <Route
+                path="/dashboard/destination"
+                element={<DestinationPage />}
+              />
+              <Route
+                path="/dashboard/destination/destination-details/:id"
+                element={<DetailDestination />}
+              />
+              <Route
+                path="/dashboard/destination/add-destination"
+                element={<AddDestinationPage />}
+              />
+              <Route path="/dashboard/content" element={<ContentPage />} />
+              <Route
+                path="/dashboard/content/content-details/:id"
+                element={<DetailContentPage />}
+              />
+              <Route
+                path="/dashboard/content/add-content"
+                element={<AddContentPage />}
+              />
+            </Route>
           </Route>
         </Routes>
       </Router>

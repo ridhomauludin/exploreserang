@@ -118,3 +118,30 @@ Komponen Utama dari Arsitektur Aplikasi Ini Meliputi:
 
 #### **API Eksternal (Gemini)**
 - Layanan pihak ketiga yang digunakan untuk memberikan saran perawatan berbasis AI berdasarkan data kondisi tanaman yang dikirimkan dari backend.
+
+## Docker Setup
+
+Gunakan Docker saat ingin menjalankan seluruh stack (database + backend + frontend) secara konsisten:
+
+1. **Persiapan environment file**
+   - Salin `.env.example` menjadi `.env` lalu sesuaikan nilai yang dibutuhkan (minimal `DB_*`, `APP_PORT`, `JWT_SECRET_KEY`, dan kredensial admin).
+   - Pastikan `FRONTEND/.env` berisi konfigurasi `VITE_*` yang ingin dipakai saat build (default akan mengarah ke backend di `http://localhost:8000`).
+
+2. **Build image**
+   ```bash
+   docker compose build
+   ```
+
+3. **Menjalankan stack**
+   ```bash
+   docker compose up -d
+   ```
+   - Backend REST API tersedia di `http://localhost:8000`.
+   - Frontend Vite build yang dilayani oleh Nginx tersedia di `http://localhost:4173`.
+   - MySQL diekspos ke host di port `3306` dan menyimpan data pada volume bernama `mysql_data`.
+
+4. **Monitoring & shutdown**
+   - Pantau log layanan tertentu dengan `docker compose logs -f backend` (atau `frontend`, `db`).
+   - Hentikan stack dengan `docker compose down`. Tambahkan `-v` jika ingin menghapus volume `mysql_data` sekaligus.
+
+> Pastikan Docker Desktop (atau engine lain) sudah aktif sebelum menjalankan perintah di atas.
