@@ -4,6 +4,87 @@ import {
   fetchNearbyDestinations,
 } from "../../utils/apiUtils";
 
+// Helper function untuk membuat context destinasi
+const buildDestinationContext = (recommendations) => {
+  if (!recommendations.length) {
+    return "Tidak ada destinasi yang tersedia dari database TripWise saat ini.";
+  }
+
+  return recommendations
+    .map((dest, index) => {
+      const city = dest.city?.name || "Tidak diketahui";
+      const address = dest.address || "Alamat tidak tersedia";
+      const ticketPrice = dest.ticket_price
+        ? `Rp ${dest.ticket_price.toLocaleString("id-ID")}`
+        : "Gratis";
+      const operationalHours =
+        dest.operational_hours || "Jam operasional tidak tersedia";
+      const facilities = dest.facilities || "Tidak tersedia";
+      const description = dest.description
+        ? dest.description.substring(0, 200) + "..."
+        : "Deskripsi tidak tersedia";
+      const rating = dest.rating ? `${dest.rating}/5` : "Belum ada rating";
+      const category = dest.category?.name || "Umum";
+
+      return `${index + 1}. **${dest.name}**
+   - Kategori: ${category}
+   - Lokasi: ${city}, ${address}
+   - Harga Tiket: ${ticketPrice}
+   - Jam Operasional: ${operationalHours}
+   - Rating: ${rating}
+   - Fasilitas: ${facilities}
+   - Deskripsi: ${description}`;
+    })
+    .join("\n\n");
+};
+
+// Default region focus
+const DEFAULT_REGION = "Serang-Cilegon, Banten";
+
+// Helper function untuk membangun prompt AI
+const buildAIPrompt = ({
+  username,
+  userCity,
+  userQuestion,
+  destinationContext,
+  contextWarnings,
+  hasDestinations,
+}) => {
+  const contextNote = contextWarnings.length
+    ? `⚠️ Catatan: ${contextWarnings.join(" ")}`
+    : "";
+
+  const effectiveCity = userCity || DEFAULT_REGION;
+
+  const guidance = hasDestinations
+    ? "Prioritaskan data destinasi TripWise, lengkapi dengan pengetahuan umum tentang wisata bila relevan."
+    : "Tidak ada data TripWise yang tersedia. Gunakan pengetahuan umum, tapi sarankan pengguna mengecek halaman destinasi TripWise.";
+
+  return `Konteks Pengguna:
+- Nama: ${username}
+- Kota/Wilayah Fokus: ${effectiveCity}
+
+${contextNote}
+
+🎯 FOKUS UTAMA: Destinasi wisata di wilayah ${DEFAULT_REGION} dan sekitarnya (Provinsi Banten).
+Wilayah ini mencakup: Kota Serang, Kota Cilegon, Kabupaten Serang, Kabupaten Pandeglang, Kabupaten Lebak, dan Kabupaten Tangerang.
+
+Data Destinasi TripWise yang Tersedia:
+${destinationContext}
+
+Pertanyaan Pengguna: "${userQuestion}"
+
+Instruksi:
+- ${guidance}
+- PRIORITASKAN destinasi di wilayah Serang-Cilegon dan Banten jika relevan dengan pertanyaan.
+- Jika pengguna tidak menyebut lokasi spesifik, rekomendasikan destinasi di sekitar Serang-Cilegon.
+- Berikan jawaban yang terstruktur dan mudah dibaca (gunakan bullet points jika perlu).
+- Sertakan informasi praktis seperti jarak dari pusat kota Serang/Cilegon jika memungkinkan.
+- Jelaskan mengapa rekomendasi cocok dengan konteks pengguna.
+- Akhiri dengan ajakan untuk mengeksplor destinasi lain di TripWise.
+- Jangan mengarang data spesifik yang tidak ada di database TripWise.`;
+};
+
 export const handleChatSubmit = async ({
   event,
   prompt,
@@ -15,169 +96,119 @@ export const handleChatSubmit = async ({
   auth,
 }) => {
   event.preventDefault();
-  if (!prompt.trim()) return;
+  const trimmedPrompt = prompt.trim();
+  if (!trimmedPrompt) return;
 
   setLoading(true);
   setError("");
-  const trimmedPrompt = prompt.trim();
+
+  // Tambahkan pesan user ke chat history terlebih dahulu
   const userMessage = { role: "user", parts: [{ text: trimmedPrompt }] };
-  setChatHistory((prevChatHistory) => [...prevChatHistory, userMessage]);
+  setChatHistory((prev) => [...prev, userMessage]);
+  setPrompt(""); // Clear input segera setelah submit
 
   try {
     const userId = auth?.id_user;
     const userCityName = auth?.city;
     const username =
       auth?.first_name || auth?.username || auth?.email || "Traveler";
-    console.log("User ID:", userId, "username", username);
 
-    const greetingPattern = /^(hi|hello|halo|hai|hey|hola|haii|hallo)\b/i;
-    if (greetingPattern.test(trimmedPrompt.toLowerCase())) {
-      const greetingReply = `Halo ${username}! Aku TripWise Travel Companion. Tanyakan saja destinasi, rute, atau tips perjalanan yang kamu butuhkan—aku siap bantu.`;
-      setChatHistory((prevChatHistory) => [
-        ...prevChatHistory,
+    // Handle greeting dengan respons cepat
+    const greetingPattern =
+      /^(hi|hello|halo|hai|hey|hola|haii|hallo|selamat\s*(pagi|siang|sore|malam))\b/i;
+    if (greetingPattern.test(trimmedPrompt)) {
+      const greetingReply = `Halo ${username}! 👋 Aku TripWise Travel Companion. 
+
+Aku bisa membantu kamu untuk:
+• Mencari rekomendasi destinasi wisata
+• Memberikan informasi lengkap tentang tempat wisata
+• Tips dan saran perjalanan
+
+Silakan tanyakan apa saja tentang destinasi atau rencana perjalananmu!`;
+
+      setChatHistory((prev) => [
+        ...prev,
         { role: "model", parts: [{ text: greetingReply }] },
       ]);
-      setPrompt("");
       setLoading(false);
       return;
     }
 
-    const historyForModel = [...chatHistory, userMessage];
-
+    // Fetch data destinasi secara parallel
     const nearbyPromise = userId
-      ? fetchNearbyDestinations(userId)
+      ? fetchNearbyDestinations(userId).catch((err) => {
+          console.warn("Failed to fetch nearby:", err);
+          return { destinations: [], message: "" };
+        })
       : Promise.resolve({ destinations: [], message: "" });
-    const allDestinationsPromise = fetchDestinations();
 
-    const [nearbyResult, allDestinationsResult] = await Promise.allSettled([
+    const allDestinationsPromise = fetchDestinations().catch((err) => {
+      console.warn("Failed to fetch all destinations:", err);
+      return [];
+    });
+
+    const [nearbyResult, allDestinations] = await Promise.all([
       nearbyPromise,
       allDestinationsPromise,
     ]);
 
-    let relevantDestinations = [];
-    let allDestinations = [];
     const contextWarnings = [];
+    let relevantDestinations = nearbyResult?.destinations || [];
 
-    if (nearbyResult.status === "fulfilled") {
-      relevantDestinations = nearbyResult.value?.destinations || [];
-    } else if (userId) {
-      console.warn("Failed to load nearby destinations:", nearbyResult.reason);
-      contextWarnings.push(
-        "Data destinasi di sekitar Anda tidak tersedia saat ini."
-      );
+    if (userId && relevantDestinations.length === 0) {
+      contextWarnings.push("Data destinasi terdekat tidak tersedia.");
     }
 
-    if (allDestinationsResult.status === "fulfilled") {
-      allDestinations = allDestinationsResult.value || [];
-    } else {
-      console.warn(
-        "Failed to load destination catalogue:",
-        allDestinationsResult.reason
-      );
-      contextWarnings.push(
-        "Daftar destinasi umum tidak dapat dimuat. Gunakan saran perjalanan umum."
-      );
-    }
-
-    const otherDestinations = allDestinations.filter((destination) => {
+    // Filter destinasi dari kota lain
+    const otherDestinations = allDestinations.filter((dest) => {
       if (!userCityName) return true;
-      return (
-        destination.city?.name?.toLowerCase() !== userCityName.toLowerCase()
-      );
+      return dest.city?.name?.toLowerCase() !== userCityName.toLowerCase();
     });
 
+    // Gabungkan rekomendasi: nearby (max 5) + other cities (max 5)
     const recommendations = [
-      ...relevantDestinations.slice(0, 3),
-      ...otherDestinations.slice(0, 3),
+      ...relevantDestinations.slice(0, 5),
+      ...otherDestinations.slice(0, 5),
     ];
 
-    console.log("Recommendations:", recommendations);
+    // Build context untuk AI
+    const destinationContext = buildDestinationContext(recommendations);
 
-    const recommendationsInfo = recommendations.length
-      ? recommendations
-          .map((destination) => {
-            const facilities = destination.facilities || "Tidak tersedia";
-            const city = destination.city?.name || "Tidak diketahui";
-            const address = destination.address || "Alamat tidak tersedia";
-            const ticketPrice = destination.ticket_price
-              ? `Rp ${destination.ticket_price}`
-              : "Gratis";
-            const operationalHours =
-              destination.operational_hours || "Jam operasional tidak tersedia";
-            const description =
-              destination.description || "Deskripsi tidak tersedia";
+    // Build prompt untuk AI
+    const aiPrompt = buildAIPrompt({
+      username,
+      userCity: userCityName,
+      userQuestion: trimmedPrompt,
+      destinationContext,
+      contextWarnings,
+      hasDestinations: recommendations.length > 0,
+    });
 
-            return `Nama Destinasi: ${destination.name}
-Lokasi: ${city}, ${address}
-Fasilitas: ${facilities}
-Harga Tiket: ${ticketPrice}
-Jam Operasional: ${operationalHours}
-Deskripsi: ${description}\n`;
-          })
-          .join("\n")
-      : "Tidak ada destinasi yang tersedia dari data internal.";
+    // Kirim ke AI dengan chat history yang sudah ada (tanpa userMessage karena sudah ada di prompt)
+    // Kita kirim history sebelumnya saja untuk konteks
+    const aiResponse = await getGeminiResponse(aiPrompt, chatHistory);
 
-    console.log("Recommendations Info:", recommendationsInfo);
-
-    const contextNote = contextWarnings.length
-      ? `Catatan Sistem: ${contextWarnings.join(" ")}`
-      : "";
-
-    const guidance = recommendations.length
-      ? `Gunakan daftar destinasi TripWise di atas sebagai sumber utama, lalu lengkapi dengan pengetahuan perjalanan umum (cuaca, tips transportasi, atraksi serupa, budaya lokal) bila relevan.`
-      : `Tidak ada data destinasi TripWise yang bisa dipakai. Andalkan pengetahuan perjalanan umum yang kredibel, namun tetap hubungkan jawabanmu dengan konteks pengguna.`;
-
-    const fallbackNote = recommendations.length
-      ? ""
-      : "Saat menyebut destinasi yang tidak ada di daftar, jelaskan bahwa rekomendasi bersumber dari pengetahuan umum dan sarankan pengguna mengecek halaman destinasi TripWise untuk detail terbaru.";
-
-    const destinationSpecificPrompt = `
-  Kamu adalah TripWise Travel Companion, asisten wisata berbahasa Indonesia yang:
-    - Memprioritaskan data destinasi TripWise namun tetap fleksibel menggabungkannya dengan wawasan global (misalnya deskripsi kota, musim terbaik, tips kuliner, transportasi, budaya, atau estimasi biaya umum).
-    - Selalu jelaskan mengapa rekomendasi cocok dengan preferensi, kota asal, atau kategori pengguna.
-    - Berikan struktur jawaban yang mudah dipindai (heading singkat, bullet, atau langkah) bila cocok.
-    - Jangan mengarang data spesifik TripWise jika tidak tersedia; gunakan bahasa seperti "berdasarkan pengetahuan umum" saat sumbernya bukan dari database internal.
-    - Jika pengguna hanya menyapa atau menanyakan hal ringan, balas dengan sapaan hangat dan tawarkan bantuan.
-    - Akhiri dengan ajakan singkat (call-to-action) agar pengguna mengeksplor destinasi TripWise lain.
-
-  Nama Pengguna: ${username}
-
-  ${contextNote}
-
-  Data destinasi TripWise (gunakan sebagai prioritas):
-  ${recommendationsInfo}
-
-  Pertanyaan Pengguna: "${prompt}"
-
-  ${guidance}
-  ${fallbackNote}
-`;
-
-    // Kirim prompt ke AI
-    const aiResponse = await getGeminiResponse(
-      destinationSpecificPrompt,
-      historyForModel
-    );
     const safeResponse =
       aiResponse?.trim() ||
-      "Maaf, saya belum menemukan jawaban. Silakan coba ajukan pertanyaan lain atau perinci kebutuhan perjalanan kamu.";
+      "Maaf, saya tidak dapat memberikan jawaban saat ini. Silakan coba lagi atau ajukan pertanyaan lain.";
 
-    setChatHistory((prevChatHistory) => [
-      ...prevChatHistory,
+    setChatHistory((prev) => [
+      ...prev,
       { role: "model", parts: [{ text: safeResponse }] },
     ]);
-
-    setPrompt("");
   } catch (err) {
-    console.error("Error:", err);
-    setError("Terjadi kesalahan saat menghasilkan konten.");
-    setChatHistory((prevChatHistory) => [
-      ...prevChatHistory,
+    console.error("Chat error:", err);
+    const errorMessage =
+      err.message || "Terjadi kesalahan saat menghasilkan konten.";
+    setError(errorMessage);
+
+    setChatHistory((prev) => [
+      ...prev,
       {
         role: "model",
         parts: [
           {
-            text: "Maaf, TripWise Assistant lagi kesulitan terhubung. Coba kirim pertanyaan lagi sebentar lagi atau jelaskan destinasi yang ingin kamu eksplor.",
+            text: `Maaf, terjadi kesalahan: ${errorMessage}. Silakan coba lagi dalam beberapa saat.`,
           },
         ],
       },
