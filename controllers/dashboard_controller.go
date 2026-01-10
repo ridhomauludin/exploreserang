@@ -44,10 +44,10 @@ func GetDashboardDataHandler(c echo.Context) error {
 	config.DB.Find(&destinations)
 	config.DB.Find(&videoContents)
 
-	// Count destinations by categories
-	config.DB.Model(&models.Destination{}).Where("category = ?", "Nature").Count(&natureCount)
-	config.DB.Model(&models.Destination{}).Where("category = ?", "Culture").Count(&cultureCount)
-	config.DB.Model(&models.Destination{}).Where("category = ?", "Ecotourism").Count(&ecotourismCount)
+	// Count destinations by categories (case-insensitive)
+	config.DB.Model(&models.Destination{}).Where("UPPER(category) = ?", "NATURE").Count(&natureCount)
+	config.DB.Model(&models.Destination{}).Where("UPPER(category) = ? OR UPPER(category) LIKE ?", "CULTURE & HISTORICAL", "%CULTURE%").Count(&cultureCount)
+	config.DB.Model(&models.Destination{}).Where("UPPER(category) = ?", "RECREATIONAL").Count(&ecotourismCount)
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"message": "Dashboard data fetched successfully",
@@ -56,9 +56,9 @@ func GetDashboardDataHandler(c echo.Context) error {
 			"destination":  len(destinations),
 			"videoContent": len(videoContents),
 			"destinationCategories": map[string]int64{
-				"Nature":     natureCount,
-				"Culture":    cultureCount,
-				"Ecotourism": ecotourismCount,
+				"Nature":               natureCount,
+				"Culture & Historical": cultureCount,
+				"Recreational":         ecotourismCount,
 			},
 		},
 	})

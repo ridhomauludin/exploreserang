@@ -8,7 +8,8 @@ services:
       MYSQL_PASSWORD: tripwise
       MYSQL_ROOT_PASSWORD: rootpassword
     ports:
-      - "3306:3306"
+      # Use an alternate host port to avoid conflicts with local MySQL
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
 

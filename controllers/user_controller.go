@@ -5,6 +5,7 @@ import (
 	"backend/helper"
 	"backend/models"
 	"backend/response"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
+	"gorm.io/gorm"
 )
 
 // Struct untuk validasi input login
@@ -62,11 +64,11 @@ func LoginHandler(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, response)
 	}
 
-	// Cari user berdasarkan username
+	// Cari user berdasarkan username atau email
 	var user models.User
-	result := config.DB.First(&user, "username = ?", input.Username)
+	result := config.DB.First(&user, "username = ? OR email = ?", input.Username, input.Username)
 	if result.Error != nil || user.ID == 0 {
-		response := helper.APIResponse("Username not found", http.StatusUnauthorized, "error", nil)
+		response := helper.APIResponse("Username or email not found", http.StatusUnauthorized, "error", nil)
 		return c.JSON(http.StatusUnauthorized, response)
 	}
 
@@ -129,7 +131,7 @@ func LogoutHandler(c echo.Context) error {
 type RegisterInput struct {
 	Username  string `json:"username" validate:"required,alphanum"`
 	FirstName string `json:"first_name" validate:"required"`
-	LastName  string `json:"last_name" validate:"required"`
+	LastName  string `json:"last_name" validate:"omitempty"`
 	Email     string `json:"email" validate:"required,email"`
 	City      string `json:"city" validate:"required"`
 	Password  string `json:"password" validate:"required,min=6"`
@@ -165,6 +167,28 @@ func RegisterHandler(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, response)
 	}
 
+	// Cek duplikasi username atau email lebih awal agar tidak terkena constraint DB
+	var existingUser models.User
+	if err := config.DB.Where("username = ? OR email = ?", input.Username, input.Email).
+		First(&existingUser).Error; err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			response := helper.APIResponse("Failed to validate user", http.StatusInternalServerError, "error", nil)
+			return c.JSON(http.StatusInternalServerError, response)
+		}
+	} else if existingUser.ID != 0 {
+		message := "Username or email already used"
+		if strings.EqualFold(existingUser.Username, input.Username) && strings.EqualFold(existingUser.Email, input.Email) {
+			message = "Username and email already used"
+		} else if strings.EqualFold(existingUser.Username, input.Username) {
+			message = "Username already used"
+		} else if strings.EqualFold(existingUser.Email, input.Email) {
+			message = "Email already used"
+		}
+
+		response := helper.APIResponse(message, http.StatusBadRequest, "error", nil)
+		return c.JSON(http.StatusBadRequest, response)
+	}
+
 	hashedPassword, err := helper.HashPassword(input.Password)
 	if err != nil {
 		response := helper.APIResponse("Failed to hash password", http.StatusInternalServerError, "error", nil)
@@ -194,8 +218,16 @@ func RegisterHandler(c echo.Context) error {
 
 	// Save to the database
 	if result := config.DB.Create(&user); result.Error != nil {
-		response := helper.APIResponse("Failed to register", http.StatusInternalServerError, "error", nil)
-		return c.JSON(http.StatusInternalServerError, response)
+		message := "Failed to register"
+		status := http.StatusInternalServerError
+		lowerErr := strings.ToLower(result.Error.Error())
+		if strings.Contains(lowerErr, "duplicate") || strings.Contains(lowerErr, "unique") {
+			message = "Username or email already used"
+			status = http.StatusBadRequest
+		}
+
+		response := helper.APIResponse(message, status, "error", nil)
+		return c.JSON(status, response)
 	}
 
 	// Generate JWT token

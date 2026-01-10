@@ -67,6 +67,8 @@ func CreateCity(c echo.Context) error {
 // @Failure 500 {object} map[string]interface{}()
 // @Router /city [get]
 func GetCity(c echo.Context) error {
+	config.SeedDefaultCities()
+
 	// Mendapatkan semua data kota dari database
 	var cities []models.City
 	if err := config.DB.Find(&cities).Error; err != nil {

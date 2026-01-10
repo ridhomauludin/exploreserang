@@ -67,6 +67,7 @@ func createDestinationFromJSON(c echo.Context) error {
 		Position:         jsonBody.Position,
 		Address:          jsonBody.Address,
 		OperationalHours: jsonBody.OperationalHours,
+		OperationalDays:  jsonBody.OperationalDays,
 		TicketPrice:      jsonBody.TicketPrice,
 		Category:         jsonBody.Category,
 		Facilities:       jsonBody.Facilities,
@@ -117,7 +118,7 @@ func createDestinationFromMultipart(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
 	}
 
-	ticketPrice, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("ticket_price")), 64)
+	ticketPrice := strings.TrimSpace(c.FormValue("ticket_price"))
 	position, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("position")), 64)
 
 	destination := models.Destination{
@@ -126,6 +127,7 @@ func createDestinationFromMultipart(c echo.Context) error {
 		Position:         position,
 		Address:          strings.TrimSpace(c.FormValue("address")),
 		OperationalHours: strings.TrimSpace(c.FormValue("operational_hours")),
+		OperationalDays:  strings.TrimSpace(c.FormValue("operational_days")),
 		TicketPrice:      ticketPrice,
 		Category:         strings.TrimSpace(c.FormValue("category")),
 		Facilities:       strings.TrimSpace(c.FormValue("facilities")),
@@ -195,6 +197,7 @@ func updateDestinationFromJSON(c echo.Context, destinationID int) error {
 	destination.CityID = city.ID
 	destination.Address = jsonBody.Address
 	destination.OperationalHours = jsonBody.OperationalHours
+	destination.OperationalDays = jsonBody.OperationalDays
 	destination.TicketPrice = jsonBody.TicketPrice
 	destination.Category = jsonBody.Category
 	destination.Facilities = jsonBody.Facilities
@@ -249,13 +252,14 @@ func updateDestinationFromMultipart(c echo.Context, destinationID int) error {
 		return c.JSON(http.StatusBadRequest, map[string]string{"message": "City not found"})
 	}
 
-	ticketPrice, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("ticket_price")), 64)
+	ticketPrice := strings.TrimSpace(c.FormValue("ticket_price"))
 	position, _ := strconv.ParseFloat(strings.TrimSpace(c.FormValue("position")), 64)
 
 	destination.Name = name
 	destination.CityID = city.ID
 	destination.Address = strings.TrimSpace(c.FormValue("address"))
 	destination.OperationalHours = strings.TrimSpace(c.FormValue("operational_hours"))
+	destination.OperationalDays = strings.TrimSpace(c.FormValue("operational_days"))
 	destination.TicketPrice = ticketPrice
 	destination.Category = strings.TrimSpace(c.FormValue("category"))
 	destination.Facilities = strings.TrimSpace(c.FormValue("facilities"))
@@ -266,12 +270,21 @@ func updateDestinationFromMultipart(c echo.Context, destinationID int) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Gagal memperbarui destinasi"})
 	}
 
-	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.Image{})
-	config.DB.Where("destination_id = ?", destination.ID).Delete(&models.VideoContent{})
+	// Only delete images if new images are being uploaded or image_links are provided
+	form, _ := c.MultipartForm()
+	hasNewImages := form != nil && (len(form.File["images"]) > 0 || len(form.Value["image_links"]) > 0)
 
-	if err := handleDestinationImagesUpload(c, destination.ID); err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to store destination images"})
+	if hasNewImages {
+		// Delete old images only when new images are provided
+		config.DB.Where("destination_id = ?", destination.ID).Delete(&models.Image{})
+
+		if err := handleDestinationImagesUpload(c, destination.ID); err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to store destination images"})
+		}
 	}
+
+	// Note: Video contents are NOT deleted during destination edit
+	// They should be managed separately through the content management page
 
 	return c.JSON(http.StatusOK, map[string]string{"message": "Destinasi berhasil diperbarui"})
 }
@@ -465,15 +478,23 @@ func GetAllDestinations(c echo.Context) error {
 	}
 
 	if queryCategory != "" {
-		query = query.Where("category = ?", queryCategory)
+		// Case-insensitive category matching
+		query = query.Where("UPPER(category) = UPPER(?)", queryCategory)
 	}
 
-	if querySort != "" {
-		if querySort == "oldest" {
-			query = query.Order("created_at ASC")
-		} else {
-			query = query.Order("created_at DESC")
-		}
+	// Handle sorting - default to newest if no sort specified
+	switch querySort {
+	case "oldest":
+		query = query.Order("created_at ASC")
+	case "newest":
+		query = query.Order("created_at DESC")
+	case "rating":
+		// For rating sort, we need a subquery to get average ratings
+		query = query.
+			Select("destinations.*, COALESCE((SELECT AVG(rating) FROM reviews WHERE reviews.destination_id = destinations.id), 0) as avg_rating").
+			Order("avg_rating DESC")
+	default:
+		query = query.Order("created_at DESC")
 	}
 
 	err := query.Find(&destinations).Error
@@ -490,6 +511,9 @@ func GetAllDestinations(c echo.Context) error {
 			}
 		}
 
+		// Calculate average rating and review count for this destination
+		averageRating, reviewCount, _ := calculateReviewStats(dest.ID)
+
 		destinationResponse := response.DestinationResponse{
 			ID:               dest.ID,
 			Name:             dest.Name,
@@ -497,6 +521,7 @@ func GetAllDestinations(c echo.Context) error {
 			Position:         dest.Position,
 			Address:          dest.Address,
 			OperationalHours: dest.OperationalHours,
+			OperationalDays:  dest.OperationalDays,
 			TicketPrice:      dest.TicketPrice,
 			Category:         dest.Category,
 			Description:      dest.Description,
@@ -504,9 +529,27 @@ func GetAllDestinations(c echo.Context) error {
 			CreatedAt:        dest.CreatedAt,
 			Images:           convertImagesToResponse(dest.Images),
 			VideoContents:    convertVideosToResponse(dest.VideoContents),
+			ReviewCount:      reviewCount,
+		}
+
+		if reviewCount > 0 {
+			avg := averageRating
+			destinationResponse.AverageRating = &avg
 		}
 
 		destinationResponses = append(destinationResponses, destinationResponse)
+	}
+
+	// In-memory sort for price to avoid DB function compatibility issues
+	if querySort == "price_high" || querySort == "price_low" {
+		sort.Slice(destinationResponses, func(i, j int) bool {
+			priceI := parseTicketPrice(destinationResponses[i].TicketPrice)
+			priceJ := parseTicketPrice(destinationResponses[j].TicketPrice)
+			if querySort == "price_high" {
+				return priceI > priceJ
+			}
+			return priceI < priceJ
+		})
 	}
 
 	// Return the response with the destinations
@@ -575,6 +618,7 @@ func GetDetailDestination(c echo.Context) error {
 		Position:         destination.Position,
 		Address:          destination.Address,
 		OperationalHours: destination.OperationalHours,
+		OperationalDays:  destination.OperationalDays,
 		TicketPrice:      destination.TicketPrice,
 		Category:         destination.Category,
 		Description:      destination.Description,
@@ -696,6 +740,7 @@ func buildDestinationResponse(dest models.Destination) response.DestinationRespo
 		Position:         dest.Position,
 		Address:          dest.Address,
 		OperationalHours: dest.OperationalHours,
+		OperationalDays:  dest.OperationalDays,
 		TicketPrice:      dest.TicketPrice,
 		Category:         dest.Category,
 		Description:      dest.Description,
@@ -1052,6 +1097,41 @@ func min(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// parseTicketPrice extracts a numeric value from the ticket_price string.
+// It supports values like "15000", "Rp 15.000", or ranges like "15000 - 35000".
+// For ranges, it uses the lower bound so ordering is consistent.
+func parseTicketPrice(price string) int {
+	price = strings.TrimSpace(price)
+	if price == "" {
+		return 0
+	}
+
+	lowerBound := price
+	if strings.Contains(price, "-") {
+		parts := strings.Split(price, "-")
+		if len(parts) > 0 {
+			lowerBound = strings.TrimSpace(parts[0])
+		}
+	}
+
+	var builder strings.Builder
+	for _, r := range lowerBound {
+		if r >= '0' && r <= '9' {
+			builder.WriteRune(r)
+		}
+	}
+
+	if builder.Len() == 0 {
+		return 0
+	}
+
+	value, err := strconv.Atoi(builder.String())
+	if err != nil {
+		return 0
+	}
+	return value
 }
 
 // CreateDestinationAssetsHandler godoc

@@ -88,6 +88,7 @@ func connectDatabase() {
 		&models.Review{},
 	)
 
+	SeedDefaultCities()
 	ensureAdminAccount()
 }
 
@@ -165,6 +166,36 @@ func ensureAdminAccount() {
 	}
 
 	log.Printf("ensureAdminAccount: admin user %s updated", user.Username)
+}
+
+func SeedDefaultCities() {
+	defaultCities := []models.City{
+		{Name: "Jakarta", Lat: "-6.2088", Long: "106.8456"},
+		{Name: "Bandung", Lat: "-6.9175", Long: "107.6191"},
+		{Name: "Surabaya", Lat: "-7.2575", Long: "112.7521"},
+		{Name: "Serang", Lat: "-6.1200", Long: "106.1500"},
+		{Name: "Cilegon", Lat: "-6.0026", Long: "106.0112"},
+		{Name: "Tangerang", Lat: "-6.1783", Long: "106.6319"},
+		{Name: "Tangerang Selatan", Lat: "-6.2950", Long: "106.7080"},
+	}
+
+	for _, city := range defaultCities {
+		var count int64
+		if err := DB.Model(&models.City{}).
+			Where("LOWER(name) = ?", strings.ToLower(city.Name)).
+			Count(&count).Error; err != nil {
+			log.Printf("ensureDefaultCities: failed to check %s: %v", city.Name, err)
+			continue
+		}
+
+		if count > 0 {
+			continue
+		}
+
+		if err := DB.Create(&city).Error; err != nil {
+			log.Printf("ensureDefaultCities: failed to seed %s: %v", city.Name, err)
+		}
+	}
 }
 
 func fallbackString(value, fallback string) string {

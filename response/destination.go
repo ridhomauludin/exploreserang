@@ -9,7 +9,8 @@ type DestinationResponse struct {
 	Position         float64        `json:"position"`
 	Address          string         `json:"address"`
 	OperationalHours string         `json:"operational_hours"`
-	TicketPrice      float64        `json:"ticket_price"`
+	OperationalDays  string         `json:"operational_days"`
+	TicketPrice      string         `json:"ticket_price"`
 	Category         string         `json:"category"`
 	Description      string         `json:"description"`
 	Facilities       []string       `json:"facilities"`
