@@ -29,7 +29,7 @@ const RegisterForm = ({
     validationSchema: Yup.object({
       username: Yup.string().required().min(4),
       first_name: Yup.string().required().min(3),
-      last_name: Yup.string().required().min(5),
+      last_name: Yup.string().min(2),
       province: Yup.string().required("Provinsi wajib dipilih"),
       city: Yup.string().required(),
       email: Yup.string().email().required(),
@@ -104,8 +104,7 @@ const RegisterForm = ({
                 ? "failure"
                 : undefined
             }
-            placeholder="Nama Belakang"
-            required
+            placeholder="Nama Belakang (Opsional)"
           />
           {formik.touched.last_name && formik.errors.last_name && (
             <p className="font-medium text-sm text-red-500 mt-1">

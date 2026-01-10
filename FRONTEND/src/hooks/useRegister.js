@@ -9,7 +9,7 @@ const useRegister = () => {
   const [successMessage, setSuccessMessage] = useState(""); // Pesan sukses
   const navigate = useNavigate();
 
-  const { setRegisterAuth } = useAuthStore(); // Fungsi untuk menyimpan registerAuth
+  const { setRegisterAuth, setAuth, clearAuth } = useAuthStore(); // Fungsi untuk menyimpan registerAuth
 
   const handleRegister = async (values) => {
     console.log("Data yang akan dikirim ke backend:", values);
@@ -24,6 +24,8 @@ const useRegister = () => {
 
       if (response.success) {
         setSuccessMessage(response.message); // Simpan pesan sukses
+        clearAuth(); // Pastikan sesi lama tidak terbawa (mis. akun admin)
+        setAuth(response.data); // Login otomatis dengan akun yang baru dibuat
         setRegisterAuth(response.data); // Simpan data user dan token ke store
 
         setTimeout(() => {

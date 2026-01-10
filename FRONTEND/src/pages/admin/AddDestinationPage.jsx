@@ -13,6 +13,7 @@ const AddDestinationPage = () => {
     city: "",
     address: "",
     operational_hours: "",
+    operational_days: "",
     ticket_price: "",
     category: "",
     description: "",
@@ -130,6 +131,10 @@ const AddDestinationPage = () => {
       formData.operational_hours ? formData.operational_hours : ""
     );
     payload.append(
+      "operational_days",
+      formData.operational_days ? formData.operational_days : ""
+    );
+    payload.append(
       "facilities",
       formData.facilities.length ? formData.facilities.join(", ") : ""
     );
@@ -227,13 +232,6 @@ const AddDestinationPage = () => {
               value={formData.name}
               onChange={handleInputChange}
             />
-            <LabelInput
-              label="Category"
-              name="category"
-              type="text"
-              value={formData.category}
-              onChange={handleInputChange}
-            />
           </div>
           <div className="w-full flex md:flex-row flex-col gap-6">
             <SelectInput
@@ -244,6 +242,25 @@ const AddDestinationPage = () => {
               options={city.map((city) => city.name)}
               onChange={handleInputChange}
               value={formData.city}
+            />
+            <SelectInput
+              label="Category"
+              id="category"
+              name="category"
+              placeholder="Select Category"
+              options={["Nature", "Culture & Historical", "Recreational"]}
+              onChange={handleInputChange}
+              value={formData.category}
+            />
+          </div>
+          <div className="w-full flex md:flex-row flex-col gap-6">
+            <LabelInput
+              label="Operating Days"
+              name="operational_days"
+              type="text"
+              value={formData.operational_days}
+              onChange={handleInputChange}
+              placeholder="e.g., Monday - Sunday"
             />
             <LabelInput
               label="Operating Hours"
@@ -277,7 +294,7 @@ const AddDestinationPage = () => {
               type="text"
               value={formData.ticket_price}
               onChange={handleInputChange}
-              placeholder="Price in local currency"
+              placeholder="e.g., 15000 or 15000 - 35000"
             />
             <div>
               <h2 className="text-xl font-semibold mb-2">Facility</h2>

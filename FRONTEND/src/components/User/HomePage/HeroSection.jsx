@@ -7,6 +7,16 @@ import useAuthStore from "../../../store/authStore";
 
 import axiosInstance from "../../../api/axiosInstance";
 
+const apiBase =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://www.tripwise.my.id";
+
+const resolveImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${apiBase}/${url.replace(/^\\//, "")}`;
+};
+
 const HeroSection = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
@@ -61,6 +71,8 @@ const HeroSection = () => {
   }, [places]);
 
   const currentPlace = places[currentPlaceIndex]; // Dapatkan destinasi saat ini berdasarkan indeks
+  const heroImage =
+    resolveImageUrl(currentPlace?.images?.[0]?.url) || "/fallback-image.jpg";
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -73,9 +85,7 @@ const HeroSection = () => {
       <div
         className="relative h-[300px] md:h-[500px] w-full bg-cover bg-center rounded-lg shadow-lg"
         style={{
-          backgroundImage: currentPlace?.images?.[0]?.url
-            ? `url(${currentPlace.images[0].url})`
-            : "url('/fallback-image.jpg')", // Ganti dengan gambar fallback jika tidak ada data
+          backgroundImage: `url(${heroImage})`,
         }}
       >
         {/* Overlay */}

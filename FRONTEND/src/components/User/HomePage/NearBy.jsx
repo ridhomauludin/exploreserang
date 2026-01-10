@@ -81,7 +81,7 @@ const NearByDestinations = () => {
 
   return (
     <section className="py-10">
-      <h2 className="text-2xl font-bold mb-6">Nearby Destinations</h2>
+      <h2 className="text-2xl font-bold mb-6">Populer Destination</h2>
       {infoMessage && !loading && !error && destinations.length === 0 && (
         <p className="text-sm text-gray-600 mb-4">{infoMessage}</p>
       )}

@@ -6,10 +6,10 @@ const WelcomeChat = () => {
   const userName = user.first_name || "Traveler";
 
   const suggestedQuestions = [
-    "Wisata pantai di Anyer Cilegon",
-    "Tempat wisata keluarga di Serang",
-    "Destinasi alam di Banten",
-    "Wisata sejarah Banten Lama",
+    "Wisata keluarga di Kota Serang",
+    "Rekomendasi wisata sejarah di Kota Serang",
+    "Destinasi alam di Kota Serang",
+    "Kuliner khas di Kota Serang",
   ];
 
   return (
@@ -18,14 +18,15 @@ const WelcomeChat = () => {
       <div className="flex flex-col items-center mb-6">
         <img
           src="/Chat/chatbot.jpg"
-          alt="TripWise Assistant"
+          alt="Explore Serang Assistant"
           className="w-20 h-20 rounded-full mb-3 shadow-md"
         />
         <h2 className="text-lg font-semibold text-gray-800">
-          Halo, {userName}! 👋
+          Halo, {userName}!
         </h2>
         <p className="text-center text-gray-500 text-sm mt-1">
-          Aku TripWise Travel Companion, siap membantu perjalananmu!
+          Aku Explore Serang Travel Companion, siap membantu perjalananmu di
+          Kota Serang!
         </p>
       </div>
 
@@ -33,19 +34,20 @@ const WelcomeChat = () => {
       <div className="flex justify-start items-start space-x-3 px-2 mb-6">
         <img
           src="/Chat/chatbot.jpg"
-          alt="TripWise Assistant"
+          alt="Explore Serang Assistant"
           className="w-8 h-8 rounded-full flex-shrink-0"
         />
         <div className="text-gray-800 text-sm leading-relaxed bg-slate-100 p-4 rounded-lg rounded-tl-none">
           <p className="mb-2">
-            Hai! Aku di sini untuk membantu kamu menemukan destinasi wisata terbaik di <strong>Serang, Cilegon</strong>, dan sekitarnya! 🏖️
+            Hai! Aku di sini untuk membantu kamu menemukan destinasi wisata
+            terbaik di <strong>Kota Serang</strong> saja.
           </p>
           <p>Tanyakan tentang:</p>
           <ul className="list-disc pl-4 mt-1 space-y-0.5 text-gray-600">
-            <li>Wisata pantai di Anyer & Carita</li>
-            <li>Tempat bersejarah di Banten Lama</li>
-            <li>Destinasi alam di Pandeglang & Lebak</li>
-            <li>Tips perjalanan di wilayah Banten</li>
+            <li>Wisata keluarga dan kuliner di Kota Serang</li>
+            <li>Tempat bersejarah di Kota Serang</li>
+            <li>Destinasi alam dan taman kota di Kota Serang</li>
+            <li>Tips perjalanan dalam wilayah Kota Serang</li>
           </ul>
         </div>
       </div>
@@ -59,7 +61,6 @@ const WelcomeChat = () => {
               key={index}
               className="text-xs bg-sky-50 text-sky-600 px-3 py-1.5 rounded-full border border-sky-200 hover:bg-sky-100 transition-colors"
               onClick={() => {
-                // Trigger input dengan pertanyaan yang dipilih
                 const event = new CustomEvent("suggestedQuestion", {
                   detail: question,
                 });
@@ -76,4 +77,3 @@ const WelcomeChat = () => {
 };
 
 export default WelcomeChat;
-

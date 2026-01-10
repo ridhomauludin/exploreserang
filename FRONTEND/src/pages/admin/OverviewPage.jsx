@@ -20,7 +20,7 @@ const OverviewPage = () => {
     if (typeof value === "number" && !Number.isNaN(value)) {
       return value.toFixed(1);
     }
-    return "–";
+        return "0.0";
   };
 
   const fetchData = async () => {

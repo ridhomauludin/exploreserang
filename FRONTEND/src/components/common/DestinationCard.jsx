@@ -34,6 +34,13 @@ const DestinationCard = ({ destination }) => {
     return `/${normalized}`;
   };
 
+  const destinationId =
+    destination.id ??
+    destination.ID ??
+    destination.destination_id ??
+    destination.destinationId ??
+    null;
+
   const primaryImage =
     destination.images && destination.images.length > 0
       ? resolveImageUrl(destination.images[0]?.url)
@@ -60,13 +67,6 @@ const DestinationCard = ({ destination }) => {
       destination.category.slice(1).toLowerCase()
     : null;
 
-  const distanceKm =
-    typeof destination.distance_km === "number"
-      ? destination.distance_km
-      : typeof destination.distanceKm === "number"
-      ? destination.distanceKm
-      : null;
-
   const viewCount =
     typeof destination.view_count === "number"
       ? destination.view_count
@@ -74,14 +74,23 @@ const DestinationCard = ({ destination }) => {
       ? destination.viewCount
       : null;
 
-  const formattedDistance =
-    typeof distanceKm === "number" && !Number.isNaN(distanceKm)
-      ? `${distanceKm.toFixed(distanceKm >= 100 ? 0 : 1)} km away`
+  const averageRating =
+    typeof destination.average_rating === "number"
+      ? destination.average_rating
+      : typeof destination.averageRating === "number"
+      ? destination.averageRating
+      : null;
+
+  const reviewCount =
+    typeof destination.review_count === "number"
+      ? destination.review_count
+      : typeof destination.reviewCount === "number"
+      ? destination.reviewCount
       : null;
 
   return (
     <div className="border border-gray-100 rounded-lg shadow-lg p-4 bg-white transform transition-transform duration-300 hover:-translate-y-2 hover:shadow-xl">
-      <Link to={`/${destination.id || "#"}`}>
+      <Link to={destinationId ? `/${destinationId}` : "#"}>
         <img
           src={imageUrl}
           alt={destination.name || "Placeholder"}
@@ -102,10 +111,18 @@ const DestinationCard = ({ destination }) => {
           <p className="text-sm leading-tight text-gray-700 dark:text-gray-400 line-clamp-1">
             {destination.address || "No Address Available"}
           </p>
-          {(formattedDistance || viewCount) && (
-            <div className="flex items-center justify-between text-xs text-gray-500">
-              {formattedDistance && <span>{formattedDistance}</span>}
-              {typeof viewCount === "number" && (
+          {(averageRating !== null || reviewCount !== null || viewCount !== null) && (
+            <div className="flex items-center justify-between text-xs text-gray-500 mt-1">
+              {averageRating !== null && (
+                <div className="flex items-center gap-1">
+                  <span className="text-yellow-500">★</span>
+                  <span>{averageRating.toFixed(1)}</span>
+                  {reviewCount !== null && reviewCount > 0 && (
+                    <span className="text-gray-400">({reviewCount})</span>
+                  )}
+                </div>
+              )}
+              {typeof viewCount === "number" && viewCount > 0 && (
                 <span>{viewCount.toLocaleString()} views</span>
               )}
             </div>

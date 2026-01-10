@@ -7,7 +7,7 @@ import {
 // Helper function untuk membuat context destinasi
 const buildDestinationContext = (recommendations) => {
   if (!recommendations.length) {
-    return "Tidak ada destinasi yang tersedia dari database TripWise saat ini.";
+    return "Tidak ada destinasi yang tersedia dari database Explore Serang saat ini.";
   }
 
   return recommendations
@@ -38,8 +38,8 @@ const buildDestinationContext = (recommendations) => {
     .join("\n\n");
 };
 
-// Default region focus
-const DEFAULT_REGION = "Serang-Cilegon, Banten";
+// Default region focus (restricted to Kota Serang)
+const DEFAULT_REGION = "Kota Serang";
 
 // Helper function untuk membangun prompt AI
 const buildAIPrompt = ({
@@ -51,14 +51,14 @@ const buildAIPrompt = ({
   hasDestinations,
 }) => {
   const contextNote = contextWarnings.length
-    ? `⚠️ Catatan: ${contextWarnings.join(" ")}`
+    ? `Catatan: ${contextWarnings.join(" ")}`
     : "";
 
   const effectiveCity = userCity || DEFAULT_REGION;
 
   const guidance = hasDestinations
-    ? "Prioritaskan data destinasi TripWise, lengkapi dengan pengetahuan umum tentang wisata bila relevan."
-    : "Tidak ada data TripWise yang tersedia. Gunakan pengetahuan umum, tapi sarankan pengguna mengecek halaman destinasi TripWise.";
+    ? "Prioritaskan data destinasi Explore Serang."
+    : "Tidak ada data Explore Serang yang tersedia. Jawab singkat dan minta pengguna mengecek halaman destinasi Explore Serang.";
 
   return `Konteks Pengguna:
 - Nama: ${username}
@@ -66,23 +66,20 @@ const buildAIPrompt = ({
 
 ${contextNote}
 
-🎯 FOKUS UTAMA: Destinasi wisata di wilayah ${DEFAULT_REGION} dan sekitarnya (Provinsi Banten).
-Wilayah ini mencakup: Kota Serang, Kota Cilegon, Kabupaten Serang, Kabupaten Pandeglang, Kabupaten Lebak, dan Kabupaten Tangerang.
+FOKUS UTAMA: Destinasi wisata HANYA di wilayah ${DEFAULT_REGION}.
 
-Data Destinasi TripWise yang Tersedia:
+Data Destinasi Explore Serang yang Tersedia:
 ${destinationContext}
 
 Pertanyaan Pengguna: "${userQuestion}"
 
 Instruksi:
 - ${guidance}
-- PRIORITASKAN destinasi di wilayah Serang-Cilegon dan Banten jika relevan dengan pertanyaan.
-- Jika pengguna tidak menyebut lokasi spesifik, rekomendasikan destinasi di sekitar Serang-Cilegon.
-- Berikan jawaban yang terstruktur dan mudah dibaca (gunakan bullet points jika perlu).
-- Sertakan informasi praktis seperti jarak dari pusat kota Serang/Cilegon jika memungkinkan.
+- Jawab hanya jika relevan dengan Kota Serang. Jika pertanyaan di luar Kota Serang, jawab: "Saat ini asisten hanya mendukung Kota Serang."
+- Jika lokasi tidak disebut, rekomendasikan destinasi di Kota Serang.
+- Berikan jawaban terstruktur dan ringkas (gunakan bullet points jika perlu) serta info praktis (lokasi, harga, jam buka) bila tersedia.
 - Jelaskan mengapa rekomendasi cocok dengan konteks pengguna.
-- Akhiri dengan ajakan untuk mengeksplor destinasi lain di TripWise.
-- Jangan mengarang data spesifik yang tidak ada di database TripWise.`;
+- Jangan mengarang data spesifik yang tidak ada di database Explore Serang.`;
 };
 
 export const handleChatSubmit = async ({
@@ -117,14 +114,14 @@ export const handleChatSubmit = async ({
     const greetingPattern =
       /^(hi|hello|halo|hai|hey|hola|haii|hallo|selamat\s*(pagi|siang|sore|malam))\b/i;
     if (greetingPattern.test(trimmedPrompt)) {
-      const greetingReply = `Halo ${username}! 👋 Aku TripWise Travel Companion. 
+      const greetingReply = `Halo ${username}! Aku Explore Serang Travel Companion.
 
 Aku bisa membantu kamu untuk:
-• Mencari rekomendasi destinasi wisata
-• Memberikan informasi lengkap tentang tempat wisata
-• Tips dan saran perjalanan
+- Mencari rekomendasi destinasi wisata di Kota Serang
+- Memberikan informasi lengkap tentang tempat wisata di Kota Serang
+- Tips dan saran perjalanan seputar Kota Serang
 
-Silakan tanyakan apa saja tentang destinasi atau rencana perjalananmu!`;
+Silakan tanyakan apa saja tentang destinasi atau rencana perjalananmu di Kota Serang!`;
 
       setChatHistory((prev) => [
         ...prev,
@@ -137,9 +134,9 @@ Silakan tanyakan apa saja tentang destinasi atau rencana perjalananmu!`;
     // Fetch data destinasi secara parallel
     const nearbyPromise = userId
       ? fetchNearbyDestinations(userId).catch((err) => {
-          console.warn("Failed to fetch nearby:", err);
-          return { destinations: [], message: "" };
-        })
+        console.warn("Failed to fetch nearby:", err);
+        return { destinations: [], message: "" };
+      })
       : Promise.resolve({ destinations: [], message: "" });
 
     const allDestinationsPromise = fetchDestinations().catch((err) => {
@@ -217,3 +214,7 @@ Silakan tanyakan apa saja tentang destinasi atau rencana perjalananmu!`;
     setLoading(false);
   }
 };
+
+
+
+

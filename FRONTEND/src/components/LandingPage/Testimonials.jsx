@@ -4,7 +4,7 @@ const Testimonials = () => {
       name: "Neil Sims",
       image: "https://randomuser.me/api/portraits/men/32.jpg",
       feedback:
-        "Tripwise made my travel experience so much easier and more enjoyable! The destination and route recommendations were spot on and incredibly useful.",
+        "Explore Serang made my travel experience so much easier and more enjoyable! The destination and route recommendations were spot on and incredibly useful.",
     },
     {
       name: "Karen Nelson",
@@ -16,13 +16,13 @@ const Testimonials = () => {
       name: "Lana Byrd",
       image: "https://randomuser.me/api/portraits/women/55.jpg",
       feedback:
-        "TripWise's AI assistant gave me personalized recommendations that perfectly matched my travel style. It felt like having a personal travel advisor!",
+        "Explore Serang's AI assistant gave me personalized recommendations that perfectly matched my travel style. It felt like having a personal travel advisor!",
     },
     {
       name: "Lana Byrd",
       image: "https://randomuser.me/api/portraits/women/55.jpg",
       feedback:
-        "TripWise's AI assistant gave me personalized recommendations that perfectly matched my travel style. It felt like having a personal travel advisor!",
+        "Explore Serang's AI assistant gave me personalized recommendations that perfectly matched my travel style. It felt like having a personal travel advisor!",
     },
   ];
 
@@ -31,7 +31,7 @@ const Testimonials = () => {
   return (
     <div className="py-12  bg-white overflow-hidden">
       <h2 className="text-2xl sm:text-3xl font-bold mb-10 ">
-        Why Travelers Love TripWise
+        Why Travelers Love Explore Serang
       </h2>
       <div className="relative">
         {/* Gunakan class marquee untuk animasi */}

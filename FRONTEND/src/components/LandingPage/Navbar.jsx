@@ -36,7 +36,7 @@ const NavigationBar = () => {
       <Navbar.Brand href="/" aria-label="Home">
         <img
           src="/logo2.png"
-          alt="TripWise logo"
+          alt="Explore Serang logo"
           className="h-12 w-auto sm:h-16 md:ml-14"
         />
       </Navbar.Brand>

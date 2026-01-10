@@ -18,7 +18,7 @@ const LoginForm = ({ handleLogin, isProcessing, error, successMessage }) => {
       remember: false,
     },
     validationSchema: Yup.object({
-      username: Yup.string().required("Username wajib diisi").min(4),
+      username: Yup.string().required("Username atau email wajib diisi").min(4),
       password: Yup.string().required("Password wajib diisi").min(6),
     }),
     onSubmit: handleLogin,
@@ -58,13 +58,13 @@ const LoginForm = ({ handleLogin, isProcessing, error, successMessage }) => {
         </Alert>
       )}
 
-      {/* Username Input */}
+      {/* Username / Email Input */}
       <div className="mb-4">
         <TextInput
           id="username"
           type="text"
           name="username"
-          placeholder="Username"
+          placeholder="Username or Email"
           required
           value={formik.values.username}
           onChange={formik.handleChange}

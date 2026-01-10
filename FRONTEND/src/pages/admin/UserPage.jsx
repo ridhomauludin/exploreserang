@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import SearchCard from "../../components/Admin/SearchCard";
 import Card from "../../components/Admin/Card";
 import ReusableTable from "../../components/Admin/ReusableTable";
-import { FaUserFriends, FaUser, FaUserMinus } from "react-icons/fa";
+import { FaUserFriends } from "react-icons/fa";
 import axiosInstance from "../../api/axiosInstance";
 
 const UserPage = () => {
@@ -81,21 +81,11 @@ const UserPage = () => {
   return (
     <div>
       <SearchCard topic="User " onSearch={handleSearch} />
-      <div className="flex flex-col md:flex-row w-full gap-5 my-5 md:h-44">
+      <div className="flex flex-col md:flex-row w-full gap-5 my-5 md:h-32">
         <Card
           title="Total User"
           totalData={filteredUserData.length}
           icon={<FaUserFriends className="text-3xl" />}
-        />
-        <Card
-          title="User Aktif"
-          totalData={filteredUserData.filter((user) => !user.isActive).length}
-          icon={<FaUser className="text-3xl" />}
-        />
-        <Card
-          title="User Nonaktif"
-          totalData={filteredUserData.filter((user) => user.isActive).length}
-          icon={<FaUserMinus className="text-3xl" />}
         />
       </div>
       {loading ? (

@@ -9,6 +9,24 @@ import DestinationCard from "../../components/common/DestinationCard";
 import SortButton from "../../components/User/Destination/SortButton";
 import { fetchDestinations } from "../../utils/apiUtils"; // Path disesuaikan
 
+const normalizeCategoryParam = (category) => {
+  if (!category) return "";
+  const lowered = category.toLowerCase();
+  if (lowered === "culture" || lowered === "historical") {
+    return "Culture & Historical";
+  }
+  if (lowered === "culture & historical") {
+    return "Culture & Historical";
+  }
+  if (lowered === "nature") {
+    return "Nature";
+  }
+  if (lowered === "recreational") {
+    return "Recreational";
+  }
+  return category;
+};
+
 export default function Destination() {
   const [destinations, setDestinations] = useState([]); // State untuk menyimpan data
   const [filteredDestinations, setFilteredDestinations] = useState([]); // Data untuk pagination
@@ -18,7 +36,8 @@ export default function Destination() {
   const itemsPerPage = 12; // Jumlah item per halaman
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("name") || ""; // Mendapatkan nilai dari query string
-  const filterCategory = searchParams.get("category") || ""; // Ambil kategori dari query string
+  const filterCategoryRaw = searchParams.get("category") || ""; // Ambil kategori dari query string
+  const filterCategory = normalizeCategoryParam(filterCategoryRaw);
   const sortOption = searchParams.get("sort") || ""; // Ambil sort option dari query string
 
   // Update data ketika parameter pencarian, filter, atau sort berubah
@@ -65,7 +84,8 @@ export default function Destination() {
 
   // Handle filter option
   const handleFilter = (category) => {
-    setSearchParams({ category, name: searchQuery, sort: sortOption }); // Update URL dengan kategori
+    const normalized = normalizeCategoryParam(category);
+    setSearchParams({ category: normalized, name: searchQuery, sort: sortOption }); // Update URL dengan kategori
   };
 
   return (
@@ -84,8 +104,8 @@ export default function Destination() {
             }
           />
           <div className="flex justify-center items-center space-x-3">
-            <FilterButton onFilter={handleFilter} />
-            <SortButton onSort={handleSort} />
+            <FilterButton onFilter={handleFilter} selectedCategory={filterCategory} />
+            <SortButton onSort={handleSort} value={sortOption} />
           </div>
         </header>
 

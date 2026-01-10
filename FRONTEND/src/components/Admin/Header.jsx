@@ -10,7 +10,7 @@ const Header = () => {
       <Navbar.Brand href="/" aria-label="Home">
         <img
           src="/logo2.png"
-          alt="TripWise logo"
+          alt="Explore Serang logo"
           className="h-12 w-auto"
         />
       </Navbar.Brand>

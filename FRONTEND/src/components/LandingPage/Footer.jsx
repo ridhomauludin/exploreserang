@@ -8,12 +8,7 @@ const CustomFooter = () => (
       <div className="flex flex-col w-full md:max-w-[330px] text-center md:text-left">
         <div className="h-12 w-32" aria-hidden="true" />
         <p className="mt-5 text-gray-600 text-sm text-left">
-          TripWise empowers travelers with access to sustainable destination
-          guides, personalized routes, cultural exchanges, and environmental
-          education.
-        </p>
-        <p className="mt-2 text-gray-600 text-sm text-left">
-          We aim to connect you with meaningful, responsible travel experiences.
+          Explore Serang – Platform terpadu sistem informasi pariwisata di Kota Serang. Menghadirkan berbagai macam informasi destinasi wisata dan tempat-tempat menarik di Kota Serang.
         </p>
       </div>
 
@@ -38,14 +33,11 @@ const CustomFooter = () => (
           </li>
           <li className="flex flex-col items-center md:flex-row md:items-start md:gap-2">
             <span className="font-semibold">Email:</span>
-            <span>tripwise@co.id</span>
+            <span>Ridhomauludin252@gmail.com</span>
           </li>
           <li className="flex flex-col items-center md:flex-row md:items-start md:gap-2">
             <span className="font-semibold">Address:</span>
-            <span>
-              JL. Pondok Indah Raya, Pondok Indah, Cilandak, Jakarta Selatan,
-              DKI Jakarta, Indonesia
-            </span>
+            <span>Kota Serang, Banten</span>
           </li>
         </ul>
       </div>

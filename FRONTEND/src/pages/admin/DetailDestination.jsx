@@ -36,6 +36,7 @@ const DetailDestination = () => {
     category: "",
     city: "",
     operational_hours: "",
+    operational_days: "",
     address: "",
     description: "",
     ticket_price: "",
@@ -89,6 +90,7 @@ const DetailDestination = () => {
           category: destinationData.category || "",
           city: destinationData.city?.name || "",
           operational_hours: destinationData.operational_hours || "",
+          operational_days: destinationData.operational_days || "",
           address: destinationData.address || "",
           description: destinationData.description || "",
           ticket_price: destinationData.ticket_price || "",
@@ -221,6 +223,10 @@ const DetailDestination = () => {
     payload.append(
       "operational_hours",
       formData.operational_hours ? formData.operational_hours : ""
+    );
+    payload.append(
+      "operational_days",
+      formData.operational_days ? formData.operational_days : ""
     );
     payload.append(
       "facilities",
@@ -451,14 +457,6 @@ const DetailDestination = () => {
               onChange={isEditing ? handleInputChange : undefined}
               readOnly={!isEditing}
             />
-            <LabelInput
-              label="Category"
-              name="category"
-              type="text"
-              value={isEditing ? formData.category : data.category}
-              onChange={isEditing ? handleInputChange : undefined}
-              readOnly={!isEditing}
-            />
           </div>
 
           <div className="w-full flex md:flex-row flex-col gap-6">
@@ -469,6 +467,28 @@ const DetailDestination = () => {
               options={cities.map((city) => city.name)}
               onChange={handleInputChange}
               value={isEditing ? formData.city : data.city}
+            />
+            <SelectInput
+              label="Category"
+              name="category"
+              placeholder={data.category}
+              options={["Nature", "Culture & Historical", "Recreational"]}
+              onChange={handleInputChange}
+              value={isEditing ? formData.category : data.category}
+              readOnly={!isEditing}
+            />
+          </div>
+          <div className="w-full flex md:flex-row flex-col gap-6">
+            <LabelInput
+              label="Operating Days"
+              name="operational_days"
+              type="text"
+              value={
+                isEditing ? formData.operational_days : data.operational_days
+              }
+              onChange={isEditing ? handleInputChange : undefined}
+              readOnly={!isEditing}
+              placeholder="e.g., Monday - Sunday"
             />
             <LabelInput
               label="Operating Hours"

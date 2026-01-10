@@ -14,8 +14,8 @@ if (!GEMINI_API_KEY) {
   );
 }
 
-// System instruction untuk TripWise Travel Companion
-const SYSTEM_INSTRUCTION = `Kamu adalah TripWise Travel Companion, asisten wisata berbahasa Indonesia yang ramah dan membantu.
+// System instruction untuk Explore Serang Travel Companion
+const SYSTEM_INSTRUCTION = `Kamu adalah Explore Serang Travel Companion, asisten wisata berbahasa Indonesia yang ramah dan membantu.
 Tugasmu adalah membantu pengguna merencanakan perjalanan, merekomendasikan destinasi wisata, dan memberikan tips perjalanan.
 
 FOKUS WILAYAH UTAMA: Serang, Cilegon, dan sekitarnya di Provinsi Banten, Indonesia.

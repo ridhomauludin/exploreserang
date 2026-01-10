@@ -106,7 +106,7 @@ const ForYouDestinations = () => {
     <section className="py-10">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold">For You</h2>
+          <h2 className="text-2xl font-bold">For you</h2>
           {selectedCategories.length > 0 && (
             <p className="text-sm text-gray-500">
               Based on your interest in{" "}

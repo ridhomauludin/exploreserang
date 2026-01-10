@@ -2,7 +2,7 @@ import React from "react";
 import HeroSection from "../../components/User/HomePage/HeroSection";
 import ForYouDestinations from "../../components/User/HomePage/ForYouDestinations";
 import NearByDestinations from "../../components/User/HomePage/NearBy";
-import PopularDestinations from "../../components/User/HomePage/PopularDestinations";
+import VideoContent from "../../components/User/HomePage/VideoContent";
 
 export default function HomePage() {
   return (
@@ -10,7 +10,7 @@ export default function HomePage() {
       <HeroSection />
       <ForYouDestinations />
       <NearByDestinations />
-      <PopularDestinations />
+      <VideoContent />
     </div>
   );
 }

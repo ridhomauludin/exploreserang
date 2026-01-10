@@ -33,7 +33,7 @@ function ChatBot() {
     }
 
     handleChatSubmit({
-      event: event || { preventDefault: () => {} },
+      event: event || { preventDefault: () => { } },
       prompt,
       setLoading,
       setError,
@@ -50,7 +50,7 @@ function ChatBot() {
       const question = event.detail;
       if (question && !loadingRef.current) {
         handleChatSubmit({
-          event: { preventDefault: () => {} },
+          event: { preventDefault: () => { } },
           prompt: question,
           setLoading,
           setError,
@@ -84,7 +84,7 @@ function ChatBot() {
   return (
     <div className="w-full max-w-sm mt-6 mb-8 space-y-4 md:max-w-full md:w-full rounded-none font-poppins">
       <h1 className="text-2xl leading-5 font-bold text-center text-sky-600">
-        TripWise Assistant
+        Explore Serang Assistant
       </h1>
       <p className="text-center text-gray-500 text-sm -mt-2">
         Asisten perjalanan pintar untuk kamu

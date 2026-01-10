@@ -19,14 +19,11 @@ const Footers = () => (
               </li>
               <li className="flex flex-col items-center md:flex-row md:items-start md:gap-2">
                 <span className="font-semibold">Email:</span>
-                <span>tripwise@co.id</span>
+                <span>Ridhomauludin252@gmail.com</span>
               </li>
               <li className="flex flex-col items-center md:flex-row md:items-start md:gap-2">
                 <span className="font-semibold">Address:</span>
-                <span>
-                  JL. Pondok Indah Raya, Pondok Indah, Cilandak, Jakarta
-                  Selatan, DKI Jakarta, Indonesia
-                </span>
+                <span>Kota Serang, Banten</span>
               </li>
             </ul>
           </div>
@@ -46,9 +43,11 @@ const Footers = () => (
           <div className="flex flex-col w-full text-center  md:justify-center md:text-left ">
             <Footer.Title title="Category" />
             <Footer.LinkGroup col={true} className="ml-2 md:ml-0 mt-2">
-              <Link>Nature</Link>
-              <Link>Culture & Historical</Link>
-              <Link>EcoTourism</Link>
+              <Link to="/destinasi?category=nature">Nature</Link>
+              <Link to="/destinasi?category=Culture%20%26%20Historical">
+                Culture & Historical
+              </Link>
+              <Link to="/destinasi?category=recreational">Recreational</Link>
             </Footer.LinkGroup>
           </div>
 
@@ -101,7 +100,7 @@ const Footers = () => (
         </div>
         <FooterDivider />
         <div className="flex flex-col text-center mx-auto md:text-left md:justify-start w-full md:pl-10 text-gray-500 ">
-          &copy; {new Date().getFullYear()} TripWise. All rights reserved.
+          &copy; {new Date().getFullYear()} Explore Serang. All rights reserved.
         </div>
       </div>
       {/* Copyright Section */}

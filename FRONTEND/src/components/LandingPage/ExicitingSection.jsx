@@ -8,7 +8,7 @@ const ExcitingSection = () => (
         Exciting Experiences Await You!
       </h2>
       <p className="text-gray-700 text-base max-w-md">
-        At TripWise, we offer tailored travel experiences to match your
+        At Explore Serang, we offer tailored travel experiences to match your
         adventure goals, providing the inspiration and tools for unforgettable
         journeys.
       </p>
@@ -21,42 +21,38 @@ const ExcitingSection = () => (
           <h3 className="text-xl sm:text-2xl text-sky-600 font-bold leading-6">
             Destination
           </h3>
-          <p className="text-gray-500 text-sm line-clamp-3 leading-0">
-            Get personalized recommend for the best travel destinations based on
-            your interests and location.
-          </p>
-        </Card>
-      </div>
-      <div className="transition-transform transform hover:scale-105 duration-300 ease-in-out">
-        <Card>
-          <h3 className="text-xl sm:text-2xl text-sky-600 font-bold">
-            Travel Routes
-          </h3>
-          <p className="text-gray-500 text-sm line-clamp-3 ">
-            Effortlessly plan your journey with the best routes, optimized for
-            ease and efficiency.
+          <p className="text-gray-500 text-sm line-clamp-4">
+            Temukan berbagai tempat wisata terbaik di Kota Serang. Dilengkapi informasi jam buka, harga tiket, foto, dan rute lokasi.
           </p>
         </Card>
       </div>
       <div className="transition-transform transform hover:scale-105 duration-300 ease-in-out">
         <Card>
           <h3 className="text-xl sm:text-2xl text-sky-600 font-bold leading-6">
-            Smart Assistant
+            Video Content
           </h3>
-          <p className="text-gray-500 text-sm line-clamp-3 ">
-            Got questions? AI Assistant has answers. Get help anytime! We’ve got
-            you covered.
+          <p className="text-gray-500 text-sm line-clamp-4">
+            Nikmati konten video wisata Serang. Rasakan pengalaman visual dari destinasi yang ingin Anda kunjungi.
           </p>
         </Card>
       </div>
       <div className="transition-transform transform hover:scale-105 duration-300 ease-in-out">
         <Card>
           <h3 className="text-xl sm:text-2xl text-sky-600 font-bold leading-6">
-            Travel Videos
+            Review Destination
           </h3>
-          <p className="text-gray-500 text-sm line-clamp-3 ">
-            Access inspiring travel videos, expert guides, and insider tips to
-            visualize and plan yours.
+          <p className="text-gray-500 text-sm line-clamp-4">
+            Lihat ulasan dari wisatawan lain sebelum Anda datang. Bagikan pengalaman Anda untuk membantu pengunjung lainnya.
+          </p>
+        </Card>
+      </div>
+      <div className="transition-transform transform hover:scale-105 duration-300 ease-in-out">
+        <Card>
+          <h3 className="text-xl sm:text-2xl text-sky-600 font-bold leading-6">
+            Chat AI
+          </h3>
+          <p className="text-gray-500 text-sm line-clamp-4">
+            Dapatkan rekomendasi cepat dengan asisten wisata berbasis kecerdasan buatan. Tanya jam buka, arah lokasi, paket wisata, dan masih banyak lagi.
           </p>
         </Card>
       </div>

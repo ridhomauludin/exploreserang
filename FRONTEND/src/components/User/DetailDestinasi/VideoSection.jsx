@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useRef, useState } from "react";
+import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
 
 const buildYoutubeEmbed = (url) => {
   if (!url) return null;
@@ -92,7 +93,7 @@ const resolveVideoUrl = (rawUrl) => {
   return rawUrl;
 };
 
-const VideoCard = ({ videoData, index }) => {
+const VideoCard = ({ videoData, index, onExpand }) => {
   const rawUrl = videoData?.video ?? videoData?.url;
   const resolvedUrl = resolveVideoUrl(rawUrl);
   const shouldUseIframe =
@@ -109,37 +110,35 @@ const VideoCard = ({ videoData, index }) => {
       : videoData?.isShort === true ||
         (rawUrl && (rawUrl.includes("shorts/") || rawUrl.includes("tiktok")));
 
-  const wrapperClasses = isVertical
-    ? "mx-auto max-w-[320px] sm:max-w-sm md:max-w-md w-full"
-    : "w-full";
-
+  // Fixed width for horizontal scrolling - smaller for vertical videos
+  const cardWidth = isVertical ? "w-[200px] sm:w-[240px]" : "w-[320px] sm:w-[400px] md:w-[480px]";
   const aspectClasses = isVertical ? "aspect-[9/16]" : "aspect-video";
 
   return (
     <div
       key={`${videoData.id || index}-${videoData.title}`}
-      className={`${wrapperClasses} rounded-2xl overflow-hidden bg-black`}
+      className={`${cardWidth} flex-shrink-0 rounded-2xl overflow-hidden bg-black cursor-pointer`}
+      onClick={() => onExpand?.(videoData)}
     >
       <div className={`relative w-full ${aspectClasses}`}>
         {resolvedUrl ? (
           shouldUseIframe ? (
-              <iframe
-                src={`${finalSrc}${finalSrc.includes("?") ? "&" : "?"}autoplay=1&mute=1`}
-                className="absolute inset-0 w-full h-full"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                title={videoData.title || `Destination video ${index + 1}`}
-              ></iframe>
+            <iframe
+              src={`${finalSrc}${finalSrc.includes("?") ? "&" : "?"}autoplay=0&mute=1`}
+              className="absolute inset-0 w-full h-full"
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              title={videoData.title || `Destination video ${index + 1}`}
+            ></iframe>
           ) : (
-              <video
-                src={resolvedUrl}
-                className="absolute inset-0 w-full h-full object-cover"
-                controls
-                autoPlay
-                muted
-                loop
-              />
+            <video
+              src={resolvedUrl}
+              className="absolute inset-0 w-full h-full object-cover"
+              controls
+              muted
+              loop
+            />
           )
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-white">
@@ -147,30 +146,160 @@ const VideoCard = ({ videoData, index }) => {
           </div>
         )}
       </div>
+      {videoData.title && (
+        <div className="p-2 bg-gray-900">
+          <p className="text-white text-sm truncate">{videoData.title}</p>
+        </div>
+      )}
     </div>
   );
 };
 
 const VideoSection = ({ videos }) => {
+  const scrollContainerRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [expandedVideo, setExpandedVideo] = useState(null);
+
+  const checkScrollability = () => {
+    const container = scrollContainerRef.current;
+    if (container) {
+      setCanScrollLeft(container.scrollLeft > 0);
+      setCanScrollRight(
+        container.scrollLeft < container.scrollWidth - container.clientWidth - 10
+      );
+    }
+  };
+
+  const scroll = (direction) => {
+    const container = scrollContainerRef.current;
+    if (container) {
+      const scrollAmount = 400;
+      container.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      });
+      setTimeout(checkScrollability, 300);
+    }
+  };
+
   return (
     <section className="mt-6">
-      <h4 className="font-semibold text-gray-800 mb-4 text-2xl">
-        A Visual Escape
-      </h4>
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="font-semibold text-gray-800 text-2xl">
+          A Visual Escape
+        </h4>
+        {videos && videos.length > 1 && (
+          <div className="flex gap-2">
+            <button
+              onClick={() => scroll("left")}
+              disabled={!canScrollLeft}
+              className={`p-2 rounded-full border border-gray-300 transition-colors ${
+                canScrollLeft
+                  ? "hover:bg-sky-100 hover:border-sky-500 text-gray-700"
+                  : "text-gray-300 cursor-not-allowed"
+              }`}
+              aria-label="Scroll left"
+            >
+              <HiChevronLeft size={20} />
+            </button>
+            <button
+              onClick={() => scroll("right")}
+              disabled={!canScrollRight}
+              className={`p-2 rounded-full border border-gray-300 transition-colors ${
+                canScrollRight
+                  ? "hover:bg-sky-100 hover:border-sky-500 text-gray-700"
+                  : "text-gray-300 cursor-not-allowed"
+              }`}
+              aria-label="Scroll right"
+            >
+              <HiChevronRight size={20} />
+            </button>
+          </div>
+        )}
+      </div>
       {!videos || videos.length === 0 ? (
         <p className="text-gray-500">No videos available.</p>
       ) : (
-        <div className="space-y-6">
+        <div
+          ref={scrollContainerRef}
+          onScroll={checkScrollability}
+          className="flex gap-4 overflow-x-auto scrollbar-hide pb-2"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
           {videos.map((videoData, index) => (
             <VideoCard
               key={videoData.id || `${index}-${videoData.title}`}
               videoData={videoData}
               index={index}
+              onExpand={(video) => setExpandedVideo(video)}
             />
           ))}
         </div>
       )}
+      {expandedVideo && (
+        <ExpandedVideoModal
+          video={expandedVideo}
+          onClose={() => setExpandedVideo(null)}
+        />
+      )}
     </section>
+  );
+};
+
+const ExpandedVideoModal = ({ video, onClose }) => {
+  if (!video) return null;
+
+  const rawUrl = video?.video ?? video?.url;
+  const resolvedUrl = resolveVideoUrl(rawUrl);
+  const shouldUseIframe =
+    resolvedUrl && (isYoutubeUrl(resolvedUrl) || isTikTokUrl(resolvedUrl));
+
+  const finalSrc =
+    shouldUseIframe && isYoutubeUrl(resolvedUrl)
+      ? `${resolvedUrl}${resolvedUrl.includes("?") ? "&" : "?"}rel=0`
+      : resolvedUrl;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center px-4">
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 text-white bg-white/20 hover:bg-white/30 rounded-full w-10 h-10 flex items-center justify-center text-2xl"
+        aria-label="Close video"
+      >
+        ×
+      </button>
+      <div className="w-full max-w-5xl">
+        <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black">
+          {resolvedUrl ? (
+            shouldUseIframe ? (
+              <iframe
+                src={`${finalSrc}${finalSrc.includes("?") ? "&" : "?"}autoplay=1&mute=0`}
+                className="absolute inset-0 w-full h-full"
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={video.title || "Destination video"}
+              ></iframe>
+            ) : (
+              <video
+                src={resolvedUrl}
+                className="absolute inset-0 w-full h-full object-cover"
+                controls
+                autoPlay
+              />
+            )
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-white">
+              Video unavailable
+            </div>
+          )}
+        </div>
+        {video.title && (
+          <p className="text-white mt-3 text-center text-lg">{video.title}</p>
+        )}
+      </div>
+    </div>
   );
 };
 

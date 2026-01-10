@@ -9,7 +9,7 @@ import { postCategories } from "../../utils/apiUtils";
 // Data kategori
 const categories = [
   { name: "Nature", image: "/Category/nature.png" },
-  { name: "Historical", image: "/Category/historical.png" },
+  { name: "Culture & Historical", image: "/Category/historical.png" },
   { name: "Recreational", image: "/Category/recreational.png" },
 ];
 
@@ -20,6 +20,7 @@ const CategoryPage = () => {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const setAuth = useAuthStore((state) => state.setAuth);
   const setRegisterAuth = useAuthStore((state) => state.setRegisterAuth);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
   const activeSession = auth ?? registerAuth;
 
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -62,10 +63,8 @@ const CategoryPage = () => {
     setSelectedCategories((prev) => {
       if (prev.includes(category.name)) {
         return prev.filter((item) => item !== category.name); // Unselect
-      } else if (prev.length < 3) {
-        return [...prev, category.name]; // Select max 3
       }
-      return prev;
+      return [...prev, category.name]; // Allow selecting up to all categories
     });
   };
 
@@ -125,7 +124,9 @@ const CategoryPage = () => {
           message: meta?.message || "Categories saved successfully!",
         });
 
-        setTimeout(() => navigate("/home", { replace: true }), 1200);
+        // Clear transitional session after onboarding, then send user to login
+        clearAuth();
+        setTimeout(() => navigate("/login", { replace: true }), 1200);
       } else {
         setFeedback({
           type: "failure",

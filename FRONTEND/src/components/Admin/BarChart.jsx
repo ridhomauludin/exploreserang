@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import ReactApexChart from 'react-apexcharts';
-import axiosInstance from '../../api/axiosInstance'; // Adjust the import path accordingly
+import axiosInstance from '../../api/axiosInstance';
 
 const SingleBarChart = () => {
-  const [chartOptions, setChartOptions] = useState({
+  const [series, setSeries] = useState([{ name: 'Users', data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const chartOptions = {
     chart: {
       type: 'bar',
       height: 300,
@@ -14,17 +18,11 @@ const SingleBarChart = () => {
         enabled: false,
       },
     },
-    series: [
-      {
-        name: 'User ',
-        data: [], // Start with empty data
-      },
-    ],
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: '16px',
-        borderRadius: 0,
+        columnWidth: '40%',
+        borderRadius: 4,
       },
     },
     legend: {
@@ -35,105 +33,100 @@ const SingleBarChart = () => {
     },
     stroke: {
       show: true,
-      width: 8,
+      width: 2,
       colors: ['transparent'],
     },
+    colors: ['#0EA5E9'],
     xaxis: {
-      categories: [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ],
+      categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
       axisBorder: {
         show: false,
       },
       axisTicks: {
         show: false,
       },
-      crosshairs: {
-        show: false,
-      },
       labels: {
         style: {
           colors: '#9ca3af',
-          fontSize: '13px',
+          fontSize: '12px',
           fontFamily: 'Inter, ui-sans-serif',
           fontWeight: 400,
         },
-        offsetX: -2,
-        formatter: (title) => title.slice(0, 3),
       },
     },
     yaxis: {
       labels: {
-        align: 'left',
-        minWidth: 0,
-        maxWidth: 140,
         style: {
           colors: '#9ca3af',
-          fontSize: '13px',
+          fontSize: '12px',
           fontFamily: 'Inter, ui-sans-serif',
           fontWeight: 400,
         },
-        formatter: (value) => (value >= 1000 ? `${value / 1000}k` : value),
+        formatter: (value) => Math.floor(value),
       },
+      min: 0,
+    },
+    grid: {
+      borderColor: '#e5e7eb',
+      strokeDashArray: 4,
     },
     tooltip: {
-      shared: true,
-      intersect: false,
       y: {
-        formatter: (value) => value,
+        formatter: (value) => `${value} users`,
       },
     },
-  });
-
-  const fetchData = async () => {
-    try {
-      const response = await axiosInstance.get('/dashboard/graphic');
-      console.log('API Response:', response.data); // Log the response data
-
-      // Extract the data object
-      const apiData = response.data.data; // This is the object with month keys
-
-      // Create an array for the months in order
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-      ];
-
-      // Map the months to their corresponding values from the API response
-      const data = months.map(month => apiData[month] || 0); // Default to 0 if month not found
-
-      setChartOptions((prevOptions) => ({
-        ...prevOptions,
-        series: [
-          {
-            name: 'User  ',
-            data: data, // Set the fetched data
-          },
-        ],
-      }));
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    }
   };
 
   useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await axiosInstance.get('/dashboard/graphic');
+        
+        // Extract the data object
+        const apiData = response.data?.data || {};
+
+        // Create an array for the months in order
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        // Map the months to their corresponding values from the API response
+        const data = months.map(month => {
+          const value = apiData[month];
+          return typeof value === 'number' ? value : 0;
+        });
+
+        setSeries([{ name: 'Users', data }]);
+      } catch (error) {
+        console.error('Error fetching user chart data:', error);
+        setError("Unable to load user overview data right now.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchData();
   }, []);
 
+  if (loading) {
+    return (
+      <div className="h-[300px] flex items-center justify-center">
+        <div className="animate-pulse text-gray-400">Loading chart...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="h-[300px] flex items-center justify-center text-sm text-red-500 bg-white rounded-lg p-4">
+        {error}
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <ReactApexChart options={chartOptions} series={chartOptions.series} type="bar" height={300} />
+    <div className="bg-white rounded-lg p-4">
+      <ReactApexChart options={chartOptions} series={series} type="bar" height={300} />
     </div>
   );
 };

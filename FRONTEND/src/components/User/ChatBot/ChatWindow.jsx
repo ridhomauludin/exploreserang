@@ -45,7 +45,7 @@ const ChatWindow = ({ chatHistory, loading, auth }) => {
                 <div className="flex space-x-2 items-start">
                   <img
                     src="/Chat/chatbot.jpg"
-                    alt="TripWise Assistant"
+                    alt="Explore Serang Assistant"
                     className="w-10 h-10 rounded-full object-cover flex-shrink-0"
                   />
                   <div className="bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none max-w-xl text-sm break-words prose prose-sm">
@@ -84,7 +84,7 @@ const ChatWindow = ({ chatHistory, loading, auth }) => {
         <div className="flex space-x-2 items-start">
           <img
             src="/Chat/chatbot.jpg"
-            alt="TripWise Assistant"
+            alt="Explore Serang Assistant"
             className="w-10 h-10 rounded-full object-cover flex-shrink-0"
           />
           <div className="bg-gray-200 text-gray-800 p-3 rounded-xl rounded-tl-none">
