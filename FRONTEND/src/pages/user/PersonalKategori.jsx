@@ -20,7 +20,6 @@ const CategoryPage = () => {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const setAuth = useAuthStore((state) => state.setAuth);
   const setRegisterAuth = useAuthStore((state) => state.setRegisterAuth);
-  const clearAuth = useAuthStore((state) => state.clearAuth);
   const activeSession = auth ?? registerAuth;
 
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -124,9 +123,8 @@ const CategoryPage = () => {
           message: meta?.message || "Categories saved successfully!",
         });
 
-        // Clear transitional session after onboarding, then send user to login
-        clearAuth();
-        setTimeout(() => navigate("/login", { replace: true }), 1200);
+        // Keep the user in their current session and return to home
+        setTimeout(() => navigate("/home", { replace: true }), 800);
       } else {
         setFeedback({
           type: "failure",

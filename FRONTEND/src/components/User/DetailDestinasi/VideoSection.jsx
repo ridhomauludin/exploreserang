@@ -1,6 +1,16 @@
 import React, { useRef, useState } from "react";
 import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
 
+const apiBase =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://www.tripwise.my.id";
+
+const toAbsoluteMediaUrl = (url) => {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${apiBase}/${url.replace(/^\/+/, "")}`;
+};
+
 const buildYoutubeEmbed = (url) => {
   if (!url) return null;
 
@@ -83,17 +93,20 @@ const isTikTokUrl = (url) =>
   (url.includes("tiktok.com") || url.includes("tiktokcdn.com"));
 
 const resolveVideoUrl = (rawUrl) => {
+  const normalized = toAbsoluteMediaUrl(rawUrl);
+  if (!normalized) return null;
   if (!rawUrl) return null;
-  if (isYoutubeUrl(rawUrl) || rawUrl.includes("youtube.com/embed")) {
-    return buildYoutubeEmbed(rawUrl);
+  if (isYoutubeUrl(normalized) || normalized.includes("youtube.com/embed")) {
+    return buildYoutubeEmbed(normalized);
   }
-  if (isTikTokUrl(rawUrl) || rawUrl.includes("tiktok.com/embed")) {
-    return buildTikTokEmbed(rawUrl);
+  if (isTikTokUrl(normalized) || normalized.includes("tiktok.com/embed")) {
+    return buildTikTokEmbed(normalized);
   }
-  return rawUrl;
+  return normalized;
 };
 
 const VideoCard = ({ videoData, index, onExpand }) => {
+  const [aspectRatio, setAspectRatio] = useState(null);
   const rawUrl = videoData?.video ?? videoData?.url;
   const resolvedUrl = resolveVideoUrl(rawUrl);
   const shouldUseIframe =
@@ -112,7 +125,7 @@ const VideoCard = ({ videoData, index, onExpand }) => {
 
   // Fixed width for horizontal scrolling - smaller for vertical videos
   const cardWidth = isVertical ? "w-[200px] sm:w-[240px]" : "w-[320px] sm:w-[400px] md:w-[480px]";
-  const aspectClasses = isVertical ? "aspect-[9/16]" : "aspect-video";
+  const fallbackAspect = aspectRatio || (isVertical ? "9 / 16" : "16 / 9");
 
   return (
     <div
@@ -120,7 +133,7 @@ const VideoCard = ({ videoData, index, onExpand }) => {
       className={`${cardWidth} flex-shrink-0 rounded-2xl overflow-hidden bg-black cursor-pointer`}
       onClick={() => onExpand?.(videoData)}
     >
-      <div className={`relative w-full ${aspectClasses}`}>
+      <div className="relative w-full" style={{ aspectRatio: fallbackAspect }}>
         {resolvedUrl ? (
           shouldUseIframe ? (
             <iframe
@@ -138,6 +151,12 @@ const VideoCard = ({ videoData, index, onExpand }) => {
               controls
               muted
               loop
+              onLoadedMetadata={(e) => {
+                const { videoWidth, videoHeight } = e.target;
+                if (videoWidth > 0 && videoHeight > 0) {
+                  setAspectRatio(`${videoWidth} / ${videoHeight}`);
+                }
+              }}
             />
           )
         ) : (
@@ -248,6 +267,7 @@ const VideoSection = ({ videos }) => {
 };
 
 const ExpandedVideoModal = ({ video, onClose }) => {
+  const [aspectRatio, setAspectRatio] = useState(null);
   if (!video) return null;
 
   const rawUrl = video?.video ?? video?.url;
@@ -269,8 +289,15 @@ const ExpandedVideoModal = ({ video, onClose }) => {
       >
         ×
       </button>
-      <div className="w-full max-w-5xl">
-        <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black">
+      <div className="w-full max-w-4xl" style={{ maxHeight: "85vh" }}>
+        <div
+          className="relative w-full rounded-2xl overflow-hidden bg-black"
+          style={{
+            aspectRatio: aspectRatio || "16 / 9",
+            maxHeight: "80vh",
+            maxWidth: "90vw",
+          }}
+        >
           {resolvedUrl ? (
             shouldUseIframe ? (
               <iframe
@@ -284,9 +311,15 @@ const ExpandedVideoModal = ({ video, onClose }) => {
             ) : (
               <video
                 src={resolvedUrl}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-contain"
                 controls
                 autoPlay
+                onLoadedMetadata={(e) => {
+                  const { videoWidth, videoHeight } = e.target;
+                  if (videoWidth > 0 && videoHeight > 0) {
+                    setAspectRatio(`${videoWidth} / ${videoHeight}`);
+                  }
+                }}
               />
             )
           ) : (

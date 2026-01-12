@@ -14,7 +14,7 @@ const apiBase =
 const resolveImageUrl = (url) => {
   if (!url) return null;
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  return `${apiBase}/${url.replace(/^\\//, "")}`;
+  return `${apiBase}/${url.replace(/^\/+/, "")}`;
 };
 
 const HeroSection = () => {

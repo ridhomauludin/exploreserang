@@ -9,6 +9,7 @@ const LabelInput = ({
   placeholder,
   disabled,
   onChange,
+  required = true,
 }) => {
   return (
     <div className="w-full">
@@ -29,14 +30,14 @@ const LabelInput = ({
           disabled={disabled}
           value={value}
           onChange={onChange}
-          required
+          required={required}
         />
       ) : (
         <Textarea
           className="w-full font-medium"
           id={labelValue}
           placeholder={placeholder}
-          required
+          required={required}
           rows={4}
           value={value}
           onChange={onChange}

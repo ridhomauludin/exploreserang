@@ -23,7 +23,9 @@ const AddContentPage = () => {
   const [previews, setPreviews] = useState({
     images: [],
     video: "",
+    isFile: false,
   });
+  const [videoFile, setVideoFile] = useState(null);
 
   const navigate = useNavigate();
 
@@ -100,9 +102,11 @@ const AddContentPage = () => {
       }));
 
       if (name === "url") {
+        setVideoFile(null);
         setPreviews((prev) => ({
           ...prev,
           video: value,
+          isFile: false,
         }));
       }
     } else if (name === "destinationId") {
@@ -111,6 +115,24 @@ const AddContentPage = () => {
         destinationId: value,
       }));
     }
+  };
+
+  const handleVideoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setVideoFile(file || null);
+    setFormData((prev) => ({
+      ...prev,
+      video_contents: {
+        ...prev.video_contents,
+        url: "",
+      },
+    }));
+
+    setPreviews((prev) => ({
+      ...prev,
+      video: file ? URL.createObjectURL(file) : "",
+      isFile: Boolean(file),
+    }));
   };
 
   const extractTikTokVideoId = (url) => {
@@ -145,19 +167,23 @@ const AddContentPage = () => {
       return;
     }
 
-    const payload = {
-      destinationID: parseInt(formData.destinationId),
-      video_contents: [
-        {
-          title: formData.video_contents.title,
-          url: formData.video_contents.url,
-          description: formData.video_contents.description,
-        },
-      ],
-    };
+    if (!videoFile && !formData.video_contents.url.trim()) {
+      alert("Upload video atau isi tautan video terlebih dahulu");
+      return;
+    }
+
+    const payload = new FormData();
+    payload.append("destinationID", parseInt(formData.destinationId, 10));
+    payload.append("title", formData.video_contents.title);
+    payload.append("description", formData.video_contents.description);
+
+    if (videoFile) {
+      payload.append("video_file", videoFile);
+    } else if (formData.video_contents.url.trim()) {
+      payload.append("video_url", formData.video_contents.url.trim());
+    }
 
     try {
-      console.log(payload);
       await axiosInstance.post("/destination/assets", payload);
       navigate("/dashboard/content");
     } catch (error) {
@@ -184,22 +210,33 @@ const AddContentPage = () => {
         <div className="lg:w-2/5 w-full px-5">
           {previews.video && (
             <div className="border rounded-lg overflow-hidden shadow-md">
-              <iframe
-                width="100%"
-                height="600"
-                src={getTikTokEmbedUrl(previews.video)}
-                title="TikTok Video Preview"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-              {previews.video && (
-                <div className="p-3 bg-gray-100 text-center">
-                  <p className="text-sm text-gray-600 truncate">
-                    {previews.video}
-                  </p>
-                </div>
+              {previews.isFile ? (
+                <video
+                  width="100%"
+                  height="600"
+                  src={previews.video}
+                  controls
+                  className="w-full h-[600px] object-cover bg-black"
+                />
+              ) : (
+                <iframe
+                  width="100%"
+                  height="600"
+                  src={getTikTokEmbedUrl(previews.video)}
+                  title="Video Preview"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
               )}
+              <div className="p-3 bg-gray-100 text-center">
+                <p className="text-sm text-gray-600 truncate">
+                  {videoFile?.name ||
+                    formData.video_contents.title ||
+                    (previews.isFile ? "Uploaded video preview" : previews.video) ||
+                    "Video Preview"}
+                </p>
+              </div>
             </div>
           )}
           {!previews.video && (
@@ -245,12 +282,27 @@ const AddContentPage = () => {
             value={formData.video_contents.description}
             onChange={handleInputChange}
           />
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Upload Video (mp4/mov/webm)
+            </label>
+            <input
+              type="file"
+              accept="video/*"
+              onChange={handleVideoFileChange}
+              className="block w-full text-sm text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"
+            />
+            <p className="text-xs text-gray-500">
+              Upload video to host it directly, or provide a link below to embed.
+            </p>
+          </div>
           <LabelInput
             label="Link Content (Video URL)"
             name="url"
             type="text"
             value={formData.video_contents.url}
             onChange={handleInputChange}
+            required={false}
           />
         </div>
       </div>

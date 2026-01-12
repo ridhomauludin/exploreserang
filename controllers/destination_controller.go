@@ -366,6 +366,45 @@ func saveUploadedFile(fileHeader *multipart.FileHeader) (string, error) {
 	return filepath.ToSlash(fullPath), nil
 }
 
+func saveUploadedVideoFile(fileHeader *multipart.FileHeader) (string, error) {
+	allowedExt := map[string]bool{
+		".mp4":  true,
+		".mov":  true,
+		".webm": true,
+	}
+
+	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
+	if !allowedExt[ext] {
+		return "", fmt.Errorf("unsupported video format: %s", ext)
+	}
+
+	src, err := fileHeader.Open()
+	if err != nil {
+		return "", err
+	}
+	defer src.Close()
+
+	videoDir := filepath.Join("assets", "videos")
+	if err := os.MkdirAll(videoDir, os.ModePerm); err != nil {
+		return "", err
+	}
+
+	filename := fmt.Sprintf("%d-%s", time.Now().UnixNano(), sanitizeFilename(fileHeader.Filename))
+	fullPath := filepath.Join(videoDir, filename)
+
+	dst, err := os.Create(fullPath)
+	if err != nil {
+		return "", err
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, src); err != nil {
+		return "", err
+	}
+
+	return filepath.ToSlash(fullPath), nil
+}
+
 func sanitizeFilename(name string) string {
 	base := filepath.Base(name)
 	base = strings.ReplaceAll(base, " ", "_")
@@ -709,11 +748,12 @@ func convertImagesToResponse(images []models.Image) []response.Image {
 func convertVideosToResponse(videos []models.VideoContent) []response.VideoContent {
 	var videoResponses []response.VideoContent
 	for _, video := range videos {
+		url := normalizeMediaURL(video.URL)
 		videoResponses = append(videoResponses, response.VideoContent{
 			ID:            video.ID,
 			DestinationID: video.DestinationID,
 			Title:         video.Title,
-			URL:           video.URL,
+			URL:           url,
 			Description:   video.Description,
 		})
 	}
@@ -1080,6 +1120,21 @@ func convertDestinationsToResponses(destinations []models.Destination) []respons
 	return responses
 }
 
+func normalizeMediaURL(url string) string {
+	trimmed := strings.TrimSpace(url)
+	if trimmed == "" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "http://") || strings.HasPrefix(trimmed, "https://") {
+		return trimmed
+	}
+	base := strings.TrimSuffix(os.Getenv("APP_BASE"), "/")
+	if base == "" {
+		return trimmed
+	}
+	return fmt.Sprintf("%s/%s", base, strings.TrimPrefix(trimmed, "/"))
+}
+
 func normalizeCategories(categoryInput string) []string {
 	rawCategories := strings.Split(categoryInput, ",")
 	categories := make([]string, 0, len(rawCategories))
@@ -1147,6 +1202,11 @@ func parseTicketPrice(price string) int {
 // @Failure 500 {object} map[string]interface{}
 // @Router /destinations/assets [post]
 func CreateDestinationAssetsHandler(c echo.Context) error {
+	contentType := c.Request().Header.Get("Content-Type")
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		return createDestinationAssetsFromMultipart(c)
+	}
+
 	var input CreateDestinationAssetsInput
 
 	// Bind input
@@ -1184,6 +1244,75 @@ func CreateDestinationAssetsHandler(c echo.Context) error {
 	}
 
 	response := helper.APIResponse("Create Destination Assets success", http.StatusOK, "success", destination)
+	return c.JSON(http.StatusOK, response)
+}
+
+func createDestinationAssetsFromMultipart(c echo.Context) error {
+	destIDStr := strings.TrimSpace(c.FormValue("destinationID"))
+	destinationID, err := strconv.Atoi(destIDStr)
+	if err != nil || destinationID == 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "Invalid destination ID"})
+	}
+
+	var destination models.Destination
+	result := config.DB.First(&destination, "id = ?", destinationID)
+	if result.Error != nil || destination.ID == 0 {
+		response := helper.APIResponse("Destination not found", http.StatusUnauthorized, "error", nil)
+		return c.JSON(http.StatusUnauthorized, response)
+	}
+
+	title := strings.TrimSpace(c.FormValue("title"))
+	description := strings.TrimSpace(c.FormValue("description"))
+	videoURL := strings.TrimSpace(c.FormValue("video_url"))
+
+	createdVideos := make([]models.VideoContent, 0)
+
+	form, _ := c.MultipartForm()
+	if form != nil {
+		if files, ok := form.File["video_file"]; ok {
+			for _, file := range files {
+				if file == nil || file.Size == 0 {
+					continue
+				}
+				savedPath, err := saveUploadedVideoFile(file)
+				if err != nil {
+					return c.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
+				}
+
+				video := models.VideoContent{
+					DestinationID: destination.ID,
+					URL:           savedPath,
+					Title:         title,
+					Description:   description,
+				}
+				if err := config.DB.Create(&video).Error; err != nil {
+					return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to add video"})
+				}
+				createdVideos = append(createdVideos, video)
+			}
+		}
+	}
+
+	if videoURL != "" {
+		video := models.VideoContent{
+			DestinationID: destination.ID,
+			URL:           videoURL,
+			Title:         title,
+			Description:   description,
+		}
+		if err := config.DB.Create(&video).Error; err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"message": "Failed to add video"})
+		}
+		createdVideos = append(createdVideos, video)
+	}
+
+	if len(createdVideos) == 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "No video provided"})
+	}
+
+	response := helper.APIResponse("Create Destination Assets success", http.StatusOK, "success", map[string]interface{}{
+		"videos": createdVideos,
+	})
 	return c.JSON(http.StatusOK, response)
 }
 

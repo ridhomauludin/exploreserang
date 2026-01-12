@@ -5,6 +5,7 @@ import (
 	"backend/models"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/labstack/echo/v4"
 	"gorm.io/gorm"
@@ -75,10 +76,19 @@ func GetDashboardDataHandler(c echo.Context) error {
 func GetDashboardGraphicDataHandler(c echo.Context) error {
 	var userMonthlyCounts []MonthlyUserCount
 
-	// Query for grouping user count by month with month abbreviation
+	driverName := strings.ToLower(config.DB.Config.Dialector.Name())
+	isSQLite := strings.Contains(driverName, "sqlite")
+
+	// Use dialect-specific month extraction so both MySQL and SQLite work
+	monthExpr := "DATE_FORMAT(created_at, '%m')"
+	if isSQLite {
+		monthExpr = "strftime('%m', created_at)"
+	}
+
 	err := config.DB.Model(&models.User{}).
-		Select("DATE_FORMAT(created_at, '%b') AS month, COUNT(*) AS count").
+		Select(monthExpr + " AS month, COUNT(*) AS count").
 		Group("month").
+		Order("month").
 		Scan(&userMonthlyCounts).Error
 	if err != nil && err != gorm.ErrRecordNotFound {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
@@ -98,7 +108,11 @@ func GetDashboardGraphicDataHandler(c echo.Context) error {
 
 	// Populate the map with data from the query
 	for _, userCount := range userMonthlyCounts {
-		monthlyUserData[userCount.Month] = userCount.Count
+		normalized := normalizeMonthKey(userCount.Month, months)
+		if normalized == "" {
+			continue
+		}
+		monthlyUserData[normalized] = userCount.Count
 	}
 
 	// Return response
@@ -106,6 +120,38 @@ func GetDashboardGraphicDataHandler(c echo.Context) error {
 		"message": "Dashboard data fetched successfully",
 		"data":    monthlyUserData,
 	})
+}
+
+func normalizeMonthKey(raw string, months []string) string {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return ""
+	}
+
+	monthMap := map[string]string{
+		"jan": "Jan",
+		"feb": "Feb",
+		"mar": "Mar",
+		"apr": "Apr",
+		"may": "May",
+		"jun": "Jun",
+		"jul": "Jul",
+		"aug": "Aug",
+		"sep": "Sep",
+		"oct": "Oct",
+		"nov": "Nov",
+		"dec": "Dec",
+	}
+
+	if normalized, ok := monthMap[strings.ToLower(value)]; ok {
+		return normalized
+	}
+
+	if num, err := strconv.Atoi(value); err == nil && num >= 1 && num <= 12 {
+		return months[num-1]
+	}
+
+	return ""
 }
 
 // GetDestinationStatsHandler godoc

@@ -7,6 +7,16 @@ import SelectInput from "../../components/Admin/SelectInput";
 import LabelInput from "../../components/Admin/LabelInput";
 import { Button } from "flowbite-react";
 
+const apiBase =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://www.tripwise.my.id";
+
+const toAbsoluteMediaUrl = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${apiBase}/${url.replace(/^\/+/, "")}`;
+};
+
 const DetailContentPage = () => {
   const { id } = useParams();
   const location = useLocation();
@@ -29,9 +39,9 @@ const DetailContentPage = () => {
         setData(destinationData);
 
         if (urlFromQuery) {
-          setSelectedVideoUrl(decodeURIComponent(urlFromQuery));
+          setSelectedVideoUrl(toAbsoluteMediaUrl(decodeURIComponent(urlFromQuery)));
         } else if (destinationData.video_contents?.length > 0) {
-          setSelectedVideoUrl(destinationData.video_contents[0].url);
+          setSelectedVideoUrl(toAbsoluteMediaUrl(destinationData.video_contents[0].url));
         }
       } catch (error) {
         console.error(error);
@@ -60,6 +70,9 @@ const DetailContentPage = () => {
     return url;
   };
 
+  const isEmbedSource = (url) =>
+    url.includes("tiktok.com") || url.includes("youtu.be") || url.includes("youtube.com");
+
   if (!data) return <div>Loading...</div>;
 
   return (
@@ -72,15 +85,27 @@ const DetailContentPage = () => {
       <div className="flex md:flex-row flex-col my-5 gap-5 bg-white rounded-3xl shadow-lg p-6 w-full">
         <div className="lg:w-2/5 w-full px-5 space-y-6">
           {selectedVideoUrl && (
-            <iframe
-              width="100%"
-              height="600"
-              src={getTikTokEmbedUrl(selectedVideoUrl)}
-              title="Video Preview"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
+            <div className="border rounded-lg overflow-hidden shadow-md">
+              {isEmbedSource(selectedVideoUrl) ? (
+                <iframe
+                  width="100%"
+                  height="600"
+                  src={getTikTokEmbedUrl(selectedVideoUrl)}
+                  title="Video Preview"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video
+                  width="100%"
+                  height="600"
+                  src={selectedVideoUrl}
+                  controls
+                  className="w-full h-[600px] object-cover bg-black"
+                />
+              )}
+            </div>
           )}
         </div>
         <div className="space-y-6 w-full px-4">

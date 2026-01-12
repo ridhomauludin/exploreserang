@@ -7,6 +7,16 @@ import ReusableTable from "../../components/Admin/ReusableTable";
 import { FaPlay } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
+const apiBase =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://www.tripwise.my.id";
+
+const resolveMediaUrl = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${apiBase}/${url.replace(/^\/+/, "")}`;
+};
+
 const expandVideoContents = (destinations = []) => {
   const expandedData = [];
 
@@ -68,15 +78,21 @@ const ContentPage = () => {
             <div className="space-y-2">
               {videos.map((video, index) => (
                 <div key={index} className="flex items-center space-x-2 group">
-                  <a
-                    href={video.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline truncate max-w-[250px]"
-                  >
-                    {video.url}
-                  </a>
+                  {(() => {
+                    const resolvedUrl = resolveMediaUrl(video.url);
+                    return (
+                      <a
+                        href={resolvedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:underline truncate max-w-[250px]"
+                      >
+                        {resolvedUrl}
+                      </a>
+                    );
+                  })()}
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                     }}

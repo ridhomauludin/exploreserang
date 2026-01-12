@@ -6,14 +6,12 @@ const baseURL =
 
 const axiosInstance = axios.create({
   baseURL,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 // Interceptor untuk menambahkan token secara otomatis
 axiosInstance.interceptors.request.use(
   (config) => {
+    config.headers = config.headers || {};
     const state = useAuthStore.getState();
     const token = state.auth?.token || state.registerAuth?.token; // Fallback token
 
@@ -21,6 +19,13 @@ axiosInstance.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     } else {
       console.log("Tidak ada token yang tersedia");
+    }
+
+    const isFormData = config.data instanceof FormData;
+    if (isFormData && config.headers["Content-Type"]) {
+      delete config.headers["Content-Type"]; // let the browser set the boundary
+    } else if (!isFormData && !config.headers["Content-Type"]) {
+      config.headers["Content-Type"] = "application/json";
     }
 
     return config;

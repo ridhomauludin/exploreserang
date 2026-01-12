@@ -2,6 +2,16 @@ import React, { useEffect, useState, useRef } from "react";
 import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
 import axiosInstance from "../../../api/axiosInstance";
 
+const apiBase =
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://www.tripwise.my.id";
+
+const toAbsoluteMediaUrl = (url) => {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${apiBase}/${url.replace(/^\/+/, "")}`;
+};
+
 const buildYoutubeEmbed = (url) => {
   if (!url) return null;
   if (url.includes("youtube.com/embed")) return url;
@@ -60,17 +70,19 @@ const isTikTokUrl = (url) =>
   (url.includes("tiktok.com") || url.includes("tiktokcdn.com"));
 
 const resolveVideoUrl = (rawUrl) => {
-  if (!rawUrl) return null;
-  if (isYoutubeUrl(rawUrl) || rawUrl.includes("youtube.com/embed")) {
-    return buildYoutubeEmbed(rawUrl);
+  const normalizedUrl = toAbsoluteMediaUrl(rawUrl);
+  if (!normalizedUrl) return null;
+  if (isYoutubeUrl(normalizedUrl) || normalizedUrl.includes("youtube.com/embed")) {
+    return buildYoutubeEmbed(normalizedUrl);
   }
-  if (isTikTokUrl(rawUrl) || rawUrl.includes("tiktok.com/embed")) {
-    return buildTikTokEmbed(rawUrl);
+  if (isTikTokUrl(normalizedUrl) || normalizedUrl.includes("tiktok.com/embed")) {
+    return buildTikTokEmbed(normalizedUrl);
   }
-  return rawUrl;
+  return normalizedUrl;
 };
 
 const VideoCard = ({ videoData, destinationName }) => {
+  const [aspectRatio, setAspectRatio] = useState(null);
   const rawUrl = videoData?.url;
   const resolvedUrl = resolveVideoUrl(rawUrl);
   const shouldUseIframe =
@@ -87,11 +99,11 @@ const VideoCard = ({ videoData, destinationName }) => {
       : rawUrl && (rawUrl.includes("shorts/") || rawUrl.includes("tiktok"));
 
   const cardWidth = isVertical ? "w-[180px] sm:w-[220px]" : "w-[280px] sm:w-[340px]";
-  const aspectClasses = isVertical ? "aspect-[9/16]" : "aspect-video";
+  const fallbackAspect = aspectRatio || (isVertical ? "9 / 16" : "16 / 9");
 
   return (
     <div className={`${cardWidth} flex-shrink-0 rounded-2xl overflow-hidden bg-black shadow-lg`}>
-      <div className={`relative w-full ${aspectClasses}`}>
+      <div className="relative w-full" style={{ aspectRatio: fallbackAspect }}>
         {resolvedUrl ? (
           shouldUseIframe ? (
             <iframe
@@ -109,6 +121,12 @@ const VideoCard = ({ videoData, destinationName }) => {
               controls
               muted
               loop
+              onLoadedMetadata={(e) => {
+                const { videoWidth, videoHeight } = e.target;
+                if (videoWidth > 0 && videoHeight > 0) {
+                  setAspectRatio(`${videoWidth} / ${videoHeight}`);
+                }
+              }}
             />
           )
         ) : (
