@@ -10,7 +10,6 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o main ./main.go
 FROM alpine:latest
 WORKDIR /app
 COPY --from=builder /app/main .
-COPY .env .env
 RUN apk update && apk add --no-cache ca-certificates
 EXPOSE 8000
 CMD ["./main"]

@@ -64,7 +64,11 @@ func main() {
 		log.Printf("main: failed loading .env: %v", err)
 	}
 
-	port := os.Getenv("APP_PORT")
+	// Prefer platform-provided PORT (e.g., Vercel/Render), fallback to APP_PORT or 8000
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = os.Getenv("APP_PORT")
+	}
 	if port == "" {
 		port = "8000"
 	}
