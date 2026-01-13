@@ -66,7 +66,13 @@ func main() {
 		ExposeHeaders: []string{
 			echo.HeaderContentType,
 		},
+		AllowCredentials: true,
+		MaxAge:           86400,
 	}))
+	// Explicit OPTIONS handler to satisfy preflight for any route
+	e.OPTIONS("/*", func(c echo.Context) error {
+		return c.NoContent(http.StatusNoContent)
+	})
 
 	e.Static("/assets", "./assets")
 
