@@ -44,7 +44,7 @@ func main() {
 
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
-	// Apply CORS middleware with custom config
+	// Apply CORS middleware with custom config (wildcard, no credentials)
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
 		AllowMethods: []string{
@@ -66,8 +66,7 @@ func main() {
 		ExposeHeaders: []string{
 			echo.HeaderContentType,
 		},
-		AllowCredentials: true,
-		MaxAge:           86400,
+		MaxAge: 86400,
 	}))
 	// Explicit OPTIONS handler to satisfy preflight for any route
 	e.OPTIONS("/*", func(c echo.Context) error {
