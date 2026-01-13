@@ -1,9 +1,6 @@
 import React, { useRef, useState } from "react";
 import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
-
-const apiBase =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  "https://www.tripwise.my.id";
+import { apiBase } from "../../../utils/env";
 
 const toAbsoluteMediaUrl = (url) => {
   if (!url) return null;

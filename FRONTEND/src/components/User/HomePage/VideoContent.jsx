@@ -1,10 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { HiChevronLeft, HiChevronRight } from "react-icons/hi";
 import axiosInstance from "../../../api/axiosInstance";
-
-const apiBase =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  "https://www.tripwise.my.id";
+import { apiBase } from "../../../utils/env";
 
 const toAbsoluteMediaUrl = (url) => {
   if (!url) return null;

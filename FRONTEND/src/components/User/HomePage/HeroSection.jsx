@@ -4,12 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import SearchInput from "../../common/SearchInput";
 import { HiSearch } from "react-icons/hi";
 import useAuthStore from "../../../store/authStore";
+import { apiBase } from "../../../utils/env";
 
 import axiosInstance from "../../../api/axiosInstance";
-
-const apiBase =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  "https://www.tripwise.my.id";
 
 const resolveImageUrl = (url) => {
   if (!url) return null;

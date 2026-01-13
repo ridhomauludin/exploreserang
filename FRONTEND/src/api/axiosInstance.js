@@ -1,11 +1,9 @@
 import axios from "axios";
 import useAuthStore from "../store/authStore";
-
-const baseURL =
-  import.meta.env.VITE_API_BASE_URL || "https://www.tripwise.my.id";
+import { apiBase } from "../utils/env";
 
 const axiosInstance = axios.create({
-  baseURL,
+  baseURL: apiBase || "/",
 });
 
 // Interceptor untuk menambahkan token secara otomatis

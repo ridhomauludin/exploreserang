@@ -3,13 +3,10 @@ import axiosInstance from "../../api/axiosInstance";
 import SearchCard from "../../components/Admin/SearchCard";
 import Card from "../../components/Admin/Card";
 import ReusableTable from "../../components/Admin/ReusableTable";
+import { apiBase } from "../../utils/env";
 
 import { FaPlay } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-
-const apiBase =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  "https://www.tripwise.my.id";
 
 const resolveMediaUrl = (url) => {
   if (!url) return "";

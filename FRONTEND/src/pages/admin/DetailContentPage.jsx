@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axiosInstance from "../../api/axiosInstance";
+import { apiBase } from "../../utils/env";
 
 import PlainCard from "../../components/Admin/PlainCard";
 import SelectInput from "../../components/Admin/SelectInput";
 import LabelInput from "../../components/Admin/LabelInput";
 import { Button } from "flowbite-react";
-
-const apiBase =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  "https://www.tripwise.my.id";
 
 const toAbsoluteMediaUrl = (url) => {
   if (!url) return "";
