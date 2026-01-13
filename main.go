@@ -5,6 +5,7 @@ import (
 	_ "backend/docs"
 	"backend/routes"
 	"log"
+	"net/http"
 	"os"
 
 	echoSwagger "github.com/swaggo/echo-swagger"
@@ -46,11 +47,24 @@ func main() {
 	// Apply CORS middleware with custom config
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
+		AllowMethods: []string{
+			http.MethodGet,
+			http.MethodHead,
+			http.MethodPost,
+			http.MethodPut,
+			http.MethodPatch,
+			http.MethodDelete,
+			http.MethodOptions,
+		},
 		AllowHeaders: []string{
 			echo.HeaderOrigin,
 			echo.HeaderContentType,
 			echo.HeaderAccept,
 			echo.HeaderAuthorization,
+			"X-Requested-With",
+		},
+		ExposeHeaders: []string{
+			echo.HeaderContentType,
 		},
 	}))
 
