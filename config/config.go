@@ -39,7 +39,7 @@ func TestInitDB() {
 func connectDatabase() {
 	driver := strings.TrimSpace(os.Getenv("DB_DRIVER"))
 	if driver == "" {
-		driver = "mysql"
+		driver = "sqlite"
 	}
 
 	var (

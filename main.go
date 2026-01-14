@@ -48,6 +48,11 @@ func main() {
 	os.Mkdir("assets", 0777)
 
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
+	e.GET("/health", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{
+			"status": "ok",
+		})
+	})
 
 	allowOrigins := getCORSAllowOrigins()
 	// Apply CORS middleware with custom config (allowlist, no credentials)
@@ -94,7 +99,12 @@ func main() {
 		port = "8000"
 	}
 
-	e.Logger.Fatal(e.Start(":" + port))
+	host := strings.TrimSpace(os.Getenv("HOST"))
+	if host == "" {
+		host = "0.0.0.0"
+	}
+
+	e.Logger.Fatal(e.Start(host + ":" + port))
 
 }
 
