@@ -3,6 +3,7 @@ package config
 import (
 	"backend/helper"
 	dbconn "backend/internal/db"
+	"backend/internal/migrations"
 	"backend/models"
 	"errors"
 	"log"
@@ -47,15 +48,7 @@ func connectDatabase() {
 	DB = db
 
 	// AutoMigrate models
-	if err := DB.AutoMigrate(
-		&models.User{},
-		&models.Destination{},
-		&models.VideoContent{},
-		&models.Image{},
-		&models.City{},
-		&models.VideoContentView{},
-		&models.Review{},
-	); err != nil {
+	if err := migrations.Apply(DB); err != nil {
 		log.Fatalf("Failed to automigrate models: %v", err)
 	}
 	log.Printf("connectDatabase: migrations completed")
