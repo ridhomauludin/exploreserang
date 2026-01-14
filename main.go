@@ -7,8 +7,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
+	gincors "github.com/gin-contrib/cors"
 	echoSwagger "github.com/swaggo/echo-swagger"
 
 	"github.com/joho/godotenv"
@@ -41,8 +45,8 @@ func main() {
 
 	e := echo.New()
 
-	allowedOrigins, allowVercelPreview := allowedOriginsSet()
-	e.Use(corsMiddleware(allowedOrigins, allowVercelPreview))
+	corsCfg := buildCORSGinConfig()
+	e.Use(mustGinCORSMiddleware(corsCfg))
 	// Explicit OPTIONS handler to satisfy preflight for any route
 	e.OPTIONS("/*", func(c echo.Context) error {
 		return c.NoContent(http.StatusNoContent)
@@ -90,39 +94,304 @@ func main() {
 
 }
 
-func allowedOriginsSet() (map[string]bool, bool) {
-	origins := getCORSAllowOrigins()
-	allowed := make(map[string]bool, len(origins))
-	for _, origin := range origins {
-		allowed[origin] = true
+func buildCORSGinConfig() gincors.Config {
+	cfg := gincors.DefaultConfig()
+	cfg.AllowOrigins = getCORSAllowOrigins()
+	if allowVercelPreviewOrigins() {
+		cfg.AllowOrigins = appendOrigin(cfg.AllowOrigins, "https://*.vercel.app")
+		cfg.AllowWildcard = true
 	}
-	return allowed, allowVercelPreviewOrigins()
+	cfg.AllowMethods = []string{
+		http.MethodGet,
+		http.MethodHead,
+		http.MethodPost,
+		http.MethodPut,
+		http.MethodPatch,
+		http.MethodDelete,
+		http.MethodOptions,
+	}
+	cfg.AllowHeaders = []string{
+		echo.HeaderOrigin,
+		echo.HeaderContentType,
+		echo.HeaderAccept,
+		echo.HeaderAuthorization,
+		"X-Requested-With",
+		echo.HeaderAccessControlRequestMethod,
+		echo.HeaderAccessControlRequestHeaders,
+	}
+	cfg.ExposeHeaders = []string{
+		echo.HeaderContentType,
+	}
+	cfg.MaxAge = 12 * time.Hour
+	cfg.OptionsResponseStatusCode = http.StatusNoContent
+	return cfg
 }
 
-func corsMiddleware(allowedOrigins map[string]bool, allowVercelPreview bool) echo.MiddlewareFunc {
-	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
-			origin := normalizeOrigin(c.Request().Header.Get(echo.HeaderOrigin))
-			if isOriginAllowed(origin, allowedOrigins, allowVercelPreview) {
-				headers := c.Response().Header()
-				headers.Set(echo.HeaderAccessControlAllowOrigin, origin)
-				headers.Set(echo.HeaderVary, echo.HeaderOrigin)
-				headers.Set(echo.HeaderAccessControlAllowMethods, "GET,POST,PUT,PATCH,DELETE,OPTIONS")
+func mustGinCORSMiddleware(cfg gincors.Config) echo.MiddlewareFunc {
+	mw, err := newGinCORSAdapter(cfg)
+	if err != nil {
+		log.Fatalf("failed to configure CORS: %v", err)
+	}
+	return mw
+}
 
-				reqHeaders := c.Request().Header.Get(echo.HeaderAccessControlRequestHeaders)
-				if reqHeaders != "" {
-					headers.Set(echo.HeaderAccessControlAllowHeaders, reqHeaders)
-				} else {
-					headers.Set(echo.HeaderAccessControlAllowHeaders, "Content-Type, Authorization")
-				}
-			}
+type ginCORSAdapter struct {
+	allowAllOrigins           bool
+	allowCredentials          bool
+	allowOriginFunc           func(string) bool
+	allowOrigins              []string
+	wildcardOrigins           [][]string
+	normalHeaders             http.Header
+	preflightHeaders          http.Header
+	optionsResponseStatusCode int
+}
 
-			if c.Request().Method == http.MethodOptions {
-				return c.NoContent(http.StatusNoContent)
-			}
+var originRegex = regexp.MustCompile(`^/(.+)/[gimuy]?$`)
 
-			return next(c)
+func newGinCORSAdapter(cfg gincors.Config) (echo.MiddlewareFunc, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+
+	for _, origin := range cfg.AllowOrigins {
+		if origin == "*" {
+			cfg.AllowAllOrigins = true
+			break
 		}
+	}
+
+	if cfg.OptionsResponseStatusCode == 0 {
+		cfg.OptionsResponseStatusCode = http.StatusNoContent
+	}
+
+	adapter := ginCORSAdapter{
+		allowAllOrigins:           cfg.AllowAllOrigins,
+		allowCredentials:          cfg.AllowCredentials,
+		allowOriginFunc:           cfg.AllowOriginFunc,
+		allowOrigins:              normalizeList(cfg.AllowOrigins),
+		wildcardOrigins:           parseWildcardRules(cfg.AllowOrigins, cfg.AllowWildcard),
+		normalHeaders:             buildNormalHeaders(cfg),
+		preflightHeaders:          buildPreflightHeaders(cfg),
+		optionsResponseStatusCode: cfg.OptionsResponseStatusCode,
+	}
+
+	return adapter.handle, nil
+}
+
+func (c ginCORSAdapter) handle(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(ctx echo.Context) error {
+		req := ctx.Request()
+		origin := normalizeOrigin(req.Header.Get(echo.HeaderOrigin))
+		if origin == "" || isSameHost(origin, req.Host) {
+			return next(ctx)
+		}
+
+		if !c.isOriginAllowed(origin) {
+			return ctx.NoContent(http.StatusForbidden)
+		}
+
+		resHeaders := ctx.Response().Header()
+
+		if req.Method == http.MethodOptions {
+			copyHeaders(resHeaders, c.preflightHeaders)
+
+			if reqHeaders := req.Header.Get(echo.HeaderAccessControlRequestHeaders); reqHeaders != "" {
+				resHeaders.Set(echo.HeaderAccessControlAllowHeaders, reqHeaders)
+			}
+
+			if !c.allowAllOrigins {
+				resHeaders.Set(echo.HeaderAccessControlAllowOrigin, origin)
+			}
+			return ctx.NoContent(c.optionsResponseStatusCode)
+		}
+
+		copyHeaders(resHeaders, c.normalHeaders)
+		if !c.allowAllOrigins {
+			resHeaders.Set(echo.HeaderAccessControlAllowOrigin, origin)
+		}
+
+		return next(ctx)
+	}
+}
+
+func (c ginCORSAdapter) isOriginAllowed(origin string) bool {
+	if origin == "" {
+		return false
+	}
+
+	if c.allowAllOrigins {
+		return true
+	}
+
+	for _, value := range c.allowOrigins {
+		if !originRegex.MatchString(value) && value == origin {
+			return true
+		}
+		if originRegex.MatchString(value) &&
+			regexp.MustCompile(originRegex.FindStringSubmatch(value)[1]).MatchString(origin) {
+			return true
+		}
+	}
+
+	if len(c.wildcardOrigins) > 0 && validateWildcardOrigin(origin, c.wildcardOrigins) {
+		return true
+	}
+
+	if c.allowOriginFunc != nil {
+		return c.allowOriginFunc(origin)
+	}
+
+	if strings.HasSuffix(origin, ".vercel.app") && containsOriginSuffix(c.allowOrigins, ".vercel.app") {
+		return true
+	}
+
+	return false
+}
+
+func buildNormalHeaders(cfg gincors.Config) http.Header {
+	headers := make(http.Header)
+
+	if cfg.AllowCredentials {
+		headers.Set(echo.HeaderAccessControlAllowCredentials, "true")
+	}
+
+	if len(cfg.ExposeHeaders) > 0 {
+		exposeHeaders := convertList(normalizeList(cfg.ExposeHeaders), http.CanonicalHeaderKey)
+		headers.Set(echo.HeaderAccessControlExposeHeaders, strings.Join(exposeHeaders, ","))
+	}
+
+	if cfg.AllowAllOrigins {
+		headers.Set(echo.HeaderAccessControlAllowOrigin, "*")
+	} else {
+		headers.Set(echo.HeaderVary, echo.HeaderOrigin)
+	}
+
+	return headers
+}
+
+func buildPreflightHeaders(cfg gincors.Config) http.Header {
+	headers := make(http.Header)
+
+	if cfg.AllowCredentials {
+		headers.Set(echo.HeaderAccessControlAllowCredentials, "true")
+	}
+
+	if len(cfg.AllowMethods) > 0 {
+		allowMethods := convertList(normalizeList(cfg.AllowMethods), strings.ToUpper)
+		headers.Set(echo.HeaderAccessControlAllowMethods, strings.Join(allowMethods, ","))
+	}
+
+	if len(cfg.AllowHeaders) > 0 {
+		allowHeaders := convertList(normalizeList(cfg.AllowHeaders), http.CanonicalHeaderKey)
+		headers.Set(echo.HeaderAccessControlAllowHeaders, strings.Join(allowHeaders, ","))
+	}
+
+	if cfg.MaxAge > 0 {
+		headers.Set(echo.HeaderAccessControlMaxAge, strconv.FormatInt(int64(cfg.MaxAge/time.Second), 10))
+	}
+
+	if cfg.AllowPrivateNetwork {
+		headers.Set("Access-Control-Allow-Private-Network", "true")
+	}
+
+	if cfg.AllowAllOrigins {
+		headers.Set(echo.HeaderAccessControlAllowOrigin, "*")
+	} else {
+		headers.Add(echo.HeaderVary, echo.HeaderOrigin)
+		headers.Add(echo.HeaderVary, echo.HeaderAccessControlRequestMethod)
+		headers.Add(echo.HeaderVary, echo.HeaderAccessControlRequestHeaders)
+	}
+
+	return headers
+}
+
+func normalizeList(values []string) []string {
+	if values == nil {
+		return nil
+	}
+	distinct := make(map[string]struct{}, len(values))
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		v = strings.TrimSpace(strings.ToLower(v))
+		if v == "" {
+			continue
+		}
+		if _, seen := distinct[v]; seen {
+			continue
+		}
+		distinct[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
+}
+
+func convertList(values []string, fn func(string) string) []string {
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		out = append(out, fn(v))
+	}
+	return out
+}
+
+func parseWildcardRules(allowOrigins []string, allowWildcard bool) [][]string {
+	rules := [][]string{}
+	if !allowWildcard {
+		return rules
+	}
+
+	for _, origin := range allowOrigins {
+		if !strings.Contains(origin, "*") {
+			continue
+		}
+
+		if strings.Count(origin, "*") > 1 {
+			log.Printf("cors: ignoring invalid wildcard origin %s", origin)
+			continue
+		}
+
+		i := strings.Index(origin, "*")
+		if i == 0 {
+			rules = append(rules, []string{"*", origin[1:]})
+			continue
+		}
+		if i == len(origin)-1 {
+			rules = append(rules, []string{origin[:i], "*"})
+			continue
+		}
+
+		rules = append(rules, []string{origin[:i], origin[i+1:]})
+	}
+
+	return rules
+}
+
+func validateWildcardOrigin(origin string, rules [][]string) bool {
+	for _, rule := range rules {
+		if rule[0] == "*" && strings.HasSuffix(origin, rule[1]) {
+			return true
+		}
+		if rule[1] == "*" && strings.HasPrefix(origin, rule[0]) {
+			return true
+		}
+		if strings.HasPrefix(origin, rule[0]) && strings.HasSuffix(origin, rule[1]) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsOriginSuffix(origins []string, suffix string) bool {
+	for _, origin := range origins {
+		if strings.HasSuffix(origin, suffix) || origin == "*"+suffix {
+			return true
+		}
+	}
+	return false
+}
+
+func copyHeaders(dst, src http.Header) {
+	for key, values := range src {
+		dst[key] = values
 	}
 }
 
@@ -166,28 +435,13 @@ func parseCORSOrigins(raw string) []string {
 }
 
 func appendOrigin(origins []string, origin string) []string {
+	origin = normalizeOrigin(origin)
 	for _, existing := range origins {
 		if existing == origin {
 			return origins
 		}
 	}
 	return append(origins, origin)
-}
-
-func isOriginAllowed(origin string, allowedOrigins map[string]bool, allowVercelPreview bool) bool {
-	if origin == "" {
-		return false
-	}
-
-	if allowedOrigins[origin] {
-		return true
-	}
-
-	if allowVercelPreview && strings.HasSuffix(origin, ".vercel.app") {
-		return true
-	}
-
-	return false
 }
 
 func allowVercelPreviewOrigins() bool {
@@ -211,6 +465,10 @@ func normalizeOrigin(origin string) string {
 	origin = strings.TrimSpace(origin)
 	origin = strings.TrimRight(origin, "/")
 	return origin
+}
+
+func isSameHost(origin, host string) bool {
+	return origin == "http://"+host || origin == "https://"+host
 }
 
 func uniquePorts(ports []string) []string {
