@@ -76,13 +76,20 @@ func connectDatabase() {
 	}
 
 	if err != nil {
-		log.Fatal("Failed to connect to database:", err)
+		log.Printf("connectDatabase: failed to connect using driver %s: %v", driver, err)
+		if strings.ToLower(driver) != "sqlite" {
+			log.Printf("connectDatabase: falling back to sqlite in-memory DSN")
+			db, err = gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+		}
+	}
+	if err != nil {
+		log.Fatal("Failed to connect to database after fallback:", err)
 	}
 
 	DB = db
 
 	// AutoMigrate models
-	DB.AutoMigrate(
+	if err := DB.AutoMigrate(
 		&models.User{},
 		&models.Destination{},
 		&models.VideoContent{},
@@ -90,7 +97,10 @@ func connectDatabase() {
 		&models.City{},
 		&models.VideoContentView{},
 		&models.Review{},
-	)
+	); err != nil {
+		log.Fatalf("Failed to automigrate models: %v", err)
+	}
+	log.Printf("connectDatabase: migrations completed")
 
 	SeedDefaultCities()
 	ensureAdminAccount()
