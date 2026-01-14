@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	echoSwagger "github.com/swaggo/echo-swagger"
 
@@ -35,6 +36,10 @@ import (
 // @externalDocs.url          https://swagger.io/resources/open-api/
 
 func main() {
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		log.Printf("main: failed loading .env: %v", err)
+	}
+
 	e := echo.New()
 
 	// Initialize Database
@@ -44,9 +49,10 @@ func main() {
 
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
-	// Apply CORS middleware with custom config (wildcard, no credentials)
+	allowOrigins := getCORSAllowOrigins()
+	// Apply CORS middleware with custom config (allowlist, no credentials)
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{"*"},
+		AllowOrigins: allowOrigins,
 		AllowMethods: []string{
 			http.MethodGet,
 			http.MethodHead,
@@ -79,10 +85,6 @@ func main() {
 	routes.InitRoutes(e)
 
 	// Start Server
-	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
-		log.Printf("main: failed loading .env: %v", err)
-	}
-
 	// Prefer platform-provided PORT (e.g., Vercel/Render), fallback to APP_PORT or 8000
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -94,4 +96,44 @@ func main() {
 
 	e.Logger.Fatal(e.Start(":" + port))
 
+}
+
+func getCORSAllowOrigins() []string {
+	raw := strings.TrimSpace(os.Getenv("ALLOWED_ORIGINS"))
+	if raw == "" {
+		raw = strings.TrimSpace(os.Getenv("CORS_ALLOW_ORIGINS"))
+	}
+	if raw == "" {
+		return []string{
+			"https://trip-gnc5.vercel.app",
+			"http://localhost:5173",
+			"http://localhost:3000",
+		}
+	}
+	parts := strings.Split(raw, ",")
+	origins := make([]string, 0, len(parts))
+	seen := make(map[string]struct{}, len(parts))
+	for _, part := range parts {
+		origin := strings.TrimSpace(part)
+		if origin == "" {
+			continue
+		}
+		origin = strings.TrimRight(origin, "/")
+		if origin == "" {
+			continue
+		}
+		if _, exists := seen[origin]; exists {
+			continue
+		}
+		seen[origin] = struct{}{}
+		origins = append(origins, origin)
+	}
+	if len(origins) == 0 {
+		return []string{
+			"https://trip-gnc5.vercel.app",
+			"http://localhost:5173",
+			"http://localhost:3000",
+		}
+	}
+	return origins
 }
