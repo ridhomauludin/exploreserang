@@ -84,13 +84,9 @@ func main() {
 		host = "0.0.0.0"
 	}
 
-	startPorts := uniquePorts([]string{
-		port,
-		"8080", // common platform default
-		"8000", // previous fallback
-		"80",   // in case domain target port is left at default
-	})
-	startServers(e, host, startPorts)
+	addr := host + ":" + port
+	log.Println("listening on", addr)
+	e.Logger.Fatal(e.Start(addr))
 
 }
 
@@ -469,39 +465,4 @@ func normalizeOrigin(origin string) string {
 
 func isSameHost(origin, host string) bool {
 	return origin == "http://"+host || origin == "https://"+host
-}
-
-func uniquePorts(ports []string) []string {
-	seen := map[string]struct{}{}
-	out := make([]string, 0, len(ports))
-	for _, p := range ports {
-		p = strings.TrimSpace(p)
-		if p == "" {
-			continue
-		}
-		if _, ok := seen[p]; ok {
-			continue
-		}
-		seen[p] = struct{}{}
-		out = append(out, p)
-	}
-	return out
-}
-
-func startServers(e *echo.Echo, host string, ports []string) {
-	if len(ports) == 0 {
-		log.Fatal("no ports provided to startServers")
-	}
-
-	for _, p := range ports {
-		addr := host + ":" + p
-		go func(a string) {
-			log.Println("listening on", a)
-			if err := e.Start(a); err != nil && err != http.ErrServerClosed {
-				log.Printf("server on %s stopped: %v", a, err)
-			}
-		}(addr)
-	}
-
-	select {} // block forever; servers run in goroutines
 }
