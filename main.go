@@ -105,6 +105,7 @@ func getCORSAllowOrigins() []string {
 	}
 	if raw == "" {
 		return []string{
+			"https://trip-seven-red.vercel.app",
 			"https://trip-gnc5.vercel.app",
 			"http://localhost:5173",
 			"http://localhost:3000",
@@ -130,6 +131,7 @@ func getCORSAllowOrigins() []string {
 	}
 	if len(origins) == 0 {
 		return []string{
+			"https://trip-seven-red.vercel.app",
 			"https://trip-gnc5.vercel.app",
 			"http://localhost:5173",
 			"http://localhost:3000",
