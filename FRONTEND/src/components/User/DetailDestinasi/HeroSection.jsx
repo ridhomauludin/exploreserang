@@ -1,5 +1,6 @@
 import React from "react";
 import { Carousel } from "flowbite-react";
+import { apiBase } from "../../../utils/env";
 
 const HeroImageSection = ({
   images,
@@ -24,7 +25,6 @@ const HeroImageSection = ({
     if (/^https?:\/\//i.test(url)) return url;
 
     const normalized = url.startsWith("/") ? url.slice(1) : url;
-    const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
     if (apiBase) {
       return `${apiBase}/${normalized}`;
     }

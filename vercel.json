@@ -4,5 +4,11 @@
   "installCommand": "cd FRONTEND && npm install",
   "buildCommand": "cd FRONTEND && npm run build",
   "outputDirectory": "FRONTEND/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://trip-production-633a.up.railway.app/:path*"
+    },
+    { "source": "/(.*)", "destination": "/" }
+  ]
 }

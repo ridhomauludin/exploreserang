@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { apiBase } from "../../utils/env";
 
 const DestinationCard = ({ destination }) => {
   if (!destination) {
@@ -27,7 +28,6 @@ const DestinationCard = ({ destination }) => {
     if (/^https?:\/\//i.test(url)) return url;
 
     const normalized = url.startsWith("/") ? url.slice(1) : url;
-    const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
     if (apiBase) {
       return `${apiBase}/${normalized}`;
     }

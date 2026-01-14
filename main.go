@@ -42,18 +42,6 @@ func main() {
 
 	e := echo.New()
 
-	// Initialize Database
-	config.InitDB()
-
-	os.Mkdir("assets", 0777)
-
-	e.GET("/swagger/*", echoSwagger.WrapHandler)
-	e.GET("/health", func(c echo.Context) error {
-		return c.JSON(http.StatusOK, map[string]string{
-			"status": "ok",
-		})
-	})
-
 	allowOrigins := getCORSAllowOrigins()
 	// Apply CORS middleware with custom config (allowlist, no credentials)
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
@@ -82,6 +70,18 @@ func main() {
 	// Explicit OPTIONS handler to satisfy preflight for any route
 	e.OPTIONS("/*", func(c echo.Context) error {
 		return c.NoContent(http.StatusNoContent)
+	})
+
+	// Initialize Database
+	config.InitDB()
+
+	os.Mkdir("assets", 0777)
+
+	e.GET("/swagger/*", echoSwagger.WrapHandler)
+	e.GET("/health", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{
+			"status": "ok",
+		})
 	})
 
 	e.Static("/assets", "./assets")
@@ -113,13 +113,22 @@ func getCORSAllowOrigins() []string {
 	if raw == "" {
 		raw = strings.TrimSpace(os.Getenv("CORS_ALLOW_ORIGINS"))
 	}
-	if raw == "" {
+	origins := parseCORSOrigins(raw)
+	if allowVercelPreviewOrigins() {
+		origins = appendOrigin(origins, "https://*.vercel.app")
+	}
+	if len(origins) == 0 {
 		return []string{
-			"https://trip-seven-red.vercel.app",
-			"https://trip-gnc5.vercel.app",
 			"http://localhost:5173",
 			"http://localhost:3000",
 		}
+	}
+	return origins
+}
+
+func parseCORSOrigins(raw string) []string {
+	if raw == "" {
+		return nil
 	}
 	parts := strings.Split(raw, ",")
 	origins := make([]string, 0, len(parts))
@@ -139,13 +148,31 @@ func getCORSAllowOrigins() []string {
 		seen[origin] = struct{}{}
 		origins = append(origins, origin)
 	}
-	if len(origins) == 0 {
-		return []string{
-			"https://trip-seven-red.vercel.app",
-			"https://trip-gnc5.vercel.app",
-			"http://localhost:5173",
-			"http://localhost:3000",
+	return origins
+}
+
+func appendOrigin(origins []string, origin string) []string {
+	for _, existing := range origins {
+		if existing == origin {
+			return origins
 		}
 	}
-	return origins
+	return append(origins, origin)
+}
+
+func allowVercelPreviewOrigins() bool {
+	return envBool("ALLOW_VERCEL_PREVIEW") || envBool("CORS_ALLOW_VERCEL_PREVIEW")
+}
+
+func envBool(key string) bool {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return false
+	}
+	switch strings.ToLower(value) {
+	case "1", "true", "yes", "y", "on":
+		return true
+	default:
+		return false
+	}
 }

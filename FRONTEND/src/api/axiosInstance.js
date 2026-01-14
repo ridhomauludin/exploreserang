@@ -3,7 +3,7 @@ import useAuthStore from "../store/authStore";
 import { apiBase } from "../utils/env";
 
 const axiosInstance = axios.create({
-  baseURL: apiBase || "/",
+  baseURL: apiBase,
 });
 
 const PUBLIC_ENDPOINTS = ["/register", "/login", "/forgot-password"];

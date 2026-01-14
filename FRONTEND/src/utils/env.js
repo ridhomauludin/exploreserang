@@ -1,7 +1,15 @@
-const rawBase = (import.meta.env.VITE_API_BASE_URL || "").trim();
+const rawBase = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  ""
+).trim();
 
 const normalizeApiBase = (value) => {
   if (!value) return "";
+
+  if (value.startsWith("/")) {
+    return value.replace(/\/+$/, "");
+  }
 
   // Prefix protocol jika tidak ada
   if (!/^https?:\/\//i.test(value)) {
@@ -12,11 +20,11 @@ const normalizeApiBase = (value) => {
   return value.replace(/\/+$/, "");
 };
 
-const apiBase = normalizeApiBase(rawBase);
+const apiBase = normalizeApiBase(rawBase) || "/api";
 
-if (!apiBase) {
-  console.warn(
-    "VITE_API_BASE_URL tidak diset. Set ke URL backend (mis. https://<railway-app>.up.railway.app) sebelum build."
+if (!rawBase) {
+  console.info(
+    "VITE_API_URL tidak diset. Menggunakan base '/api' (proxy/rewrite) untuk request."
   );
 }
 
