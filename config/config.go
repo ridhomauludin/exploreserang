@@ -41,6 +41,7 @@ func connectDatabase() {
 	if driver == "" {
 		driver = "sqlite"
 	}
+	log.Printf("connectDatabase: using driver %s", driver)
 
 	var (
 		err error
@@ -53,6 +54,7 @@ func connectDatabase() {
 		if dsn == "" {
 			dsn = fallbackString(os.Getenv("DB_NAME"), "file::memory:?cache=shared")
 		}
+		log.Printf("connectDatabase: sqlite dsn=%s", dsn)
 		db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	default:
 		dsn := strings.TrimSpace(os.Getenv("DB_DSN"))
@@ -63,6 +65,8 @@ func connectDatabase() {
 			dbHost := os.Getenv("DB_HOST")
 			dbPort := os.Getenv("DB_PORT")
 			dbName := os.Getenv("DB_NAME")
+
+			log.Printf("connectDatabase: mysql host=%s port=%s db=%s user=%s", dbHost, dbPort, dbName, dbUser)
 
 			// Build DSN
 			dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
