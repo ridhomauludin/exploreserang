@@ -13,7 +13,6 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 )
 
 // @title           TRIPWISE API
@@ -42,31 +41,8 @@ func main() {
 
 	e := echo.New()
 
-	allowOrigins := getCORSAllowOrigins()
-	// Apply CORS middleware with custom config (allowlist, no credentials)
-	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: allowOrigins,
-		AllowMethods: []string{
-			http.MethodGet,
-			http.MethodHead,
-			http.MethodPost,
-			http.MethodPut,
-			http.MethodPatch,
-			http.MethodDelete,
-			http.MethodOptions,
-		},
-		AllowHeaders: []string{
-			echo.HeaderOrigin,
-			echo.HeaderContentType,
-			echo.HeaderAccept,
-			echo.HeaderAuthorization,
-			"X-Requested-With",
-		},
-		ExposeHeaders: []string{
-			echo.HeaderContentType,
-		},
-		MaxAge: 86400,
-	}))
+	allowedOrigins, allowVercelPreview := allowedOriginsSet()
+	e.Use(corsMiddleware(allowedOrigins, allowVercelPreview))
 	// Explicit OPTIONS handler to satisfy preflight for any route
 	e.OPTIONS("/*", func(c echo.Context) error {
 		return c.NoContent(http.StatusNoContent)
@@ -104,8 +80,46 @@ func main() {
 		host = "0.0.0.0"
 	}
 
-	e.Logger.Fatal(e.Start(host + ":" + port))
+	addr := host + ":" + port
+	log.Println("listening on", addr)
+	e.Logger.Fatal(e.Start(addr))
 
+}
+
+func allowedOriginsSet() (map[string]bool, bool) {
+	origins := getCORSAllowOrigins()
+	allowed := make(map[string]bool, len(origins))
+	for _, origin := range origins {
+		allowed[origin] = true
+	}
+	return allowed, allowVercelPreviewOrigins()
+}
+
+func corsMiddleware(allowedOrigins map[string]bool, allowVercelPreview bool) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			origin := normalizeOrigin(c.Request().Header.Get(echo.HeaderOrigin))
+			if isOriginAllowed(origin, allowedOrigins, allowVercelPreview) {
+				headers := c.Response().Header()
+				headers.Set(echo.HeaderAccessControlAllowOrigin, origin)
+				headers.Set(echo.HeaderVary, echo.HeaderOrigin)
+				headers.Set(echo.HeaderAccessControlAllowMethods, "GET,POST,PUT,PATCH,DELETE,OPTIONS")
+
+				reqHeaders := c.Request().Header.Get(echo.HeaderAccessControlRequestHeaders)
+				if reqHeaders != "" {
+					headers.Set(echo.HeaderAccessControlAllowHeaders, reqHeaders)
+				} else {
+					headers.Set(echo.HeaderAccessControlAllowHeaders, "Content-Type, Authorization")
+				}
+			}
+
+			if c.Request().Method == http.MethodOptions {
+				return c.NoContent(http.StatusNoContent)
+			}
+
+			return next(c)
+		}
+	}
 }
 
 func getCORSAllowOrigins() []string {
@@ -134,11 +148,7 @@ func parseCORSOrigins(raw string) []string {
 	origins := make([]string, 0, len(parts))
 	seen := make(map[string]struct{}, len(parts))
 	for _, part := range parts {
-		origin := strings.TrimSpace(part)
-		if origin == "" {
-			continue
-		}
-		origin = strings.TrimRight(origin, "/")
+		origin := normalizeOrigin(part)
 		if origin == "" {
 			continue
 		}
@@ -160,6 +170,22 @@ func appendOrigin(origins []string, origin string) []string {
 	return append(origins, origin)
 }
 
+func isOriginAllowed(origin string, allowedOrigins map[string]bool, allowVercelPreview bool) bool {
+	if origin == "" {
+		return false
+	}
+
+	if allowedOrigins[origin] {
+		return true
+	}
+
+	if allowVercelPreview && strings.HasSuffix(origin, ".vercel.app") {
+		return true
+	}
+
+	return false
+}
+
 func allowVercelPreviewOrigins() bool {
 	return envBool("ALLOW_VERCEL_PREVIEW") || envBool("CORS_ALLOW_VERCEL_PREVIEW")
 }
@@ -175,4 +201,10 @@ func envBool(key string) bool {
 	default:
 		return false
 	}
+}
+
+func normalizeOrigin(origin string) string {
+	origin = strings.TrimSpace(origin)
+	origin = strings.TrimRight(origin, "/")
+	return origin
 }
