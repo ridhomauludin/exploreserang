@@ -21,8 +21,12 @@ services:
     env_file:
       - .env
     environment:
-      DB_HOST: db
-      DB_PORT: 3306
+      DB_DRIVER: mysql
+      MYSQLHOST: db
+      MYSQLPORT: 3306
+      MYSQLUSER: ${MYSQLUSER:-tripwise}
+      MYSQLPASSWORD: ${MYSQLPASSWORD:-tripwise}
+      MYSQLDATABASE: ${MYSQLDATABASE:-tripwise}
     depends_on:
       - db
     ports:

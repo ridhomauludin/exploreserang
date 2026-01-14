@@ -124,7 +124,9 @@ Komponen Utama dari Arsitektur Aplikasi Ini Meliputi:
 Gunakan Docker saat ingin menjalankan seluruh stack (database + backend + frontend) secara konsisten:
 
 1. **Persiapan environment file**
-   - Salin `.env.example` menjadi `.env` lalu sesuaikan nilai yang dibutuhkan (minimal `DB_*`, `APP_PORT`, `JWT_SECRET_KEY`, dan kredensial admin).
+   - Salin `.env.example` menjadi `.env` lalu sesuaikan nilai yang dibutuhkan (minimal `APP_PORT`, `JWT_SECRET_KEY`, dan kredensial admin).
+   - Untuk backend lokal tanpa MySQL, biarkan `DB_DRIVER` kosong (otomatis pakai SQLite di `./data/app.db`).
+   - Untuk MySQL, isi `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` atau `MYSQL_URL`.
    - Pastikan `FRONTEND/.env` berisi konfigurasi `VITE_*` yang ingin dipakai saat build (default akan mengarah ke backend di `http://localhost:8000`).
 
 2. **Build image**
@@ -138,10 +140,41 @@ Gunakan Docker saat ingin menjalankan seluruh stack (database + backend + fronte
    ```
    - Backend REST API tersedia di `http://localhost:8000`.
    - Frontend Vite build yang dilayani oleh Nginx tersedia di `http://localhost:4173`.
-   - MySQL diekspos ke host di port `3306` dan menyimpan data pada volume bernama `mysql_data`.
+   - MySQL diekspos ke host di port `3307` (forward ke 3306 di container) dan menyimpan data pada volume bernama `mysql_data`.
 
 4. **Monitoring & shutdown**
    - Pantau log layanan tertentu dengan `docker compose logs -f backend` (atau `frontend`, `db`).
    - Hentikan stack dengan `docker compose down`. Tambahkan `-v` jika ingin menghapus volume `mysql_data` sekaligus.
 
 > Pastikan Docker Desktop (atau engine lain) sudah aktif sebelum menjalankan perintah di atas.
+
+## Database configuration (SQLite locally, MySQL on Railway)
+
+- **Driver selection**: `DB_DRIVER` can force `mysql` or `sqlite`. If empty, the app auto-selects MySQL when `MYSQLHOST`/`MYSQL_URL` is present, otherwise SQLite.
+- **SQLite (default dev)**: set `SQLITE_PATH=./data/app.db` (default). The folder is created automatically.
+- **MySQL**: use either `MYSQL_URL=mysql://user:pass@host:port/db` or component envs `MYSQLHOST`, `MYSQLPORT` (default 3306), `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE`. Connection pool and retry/ping are applied during startup.
+
+### Railway setup (backend + MySQL)
+1. Tambah layanan MySQL di Railway dan pasang volume untuk persistensi (mis. `/var/lib/mysql`).
+2. Di service backend, set environment variables yang menunjuk ke service MySQL:
+   - `DB_DRIVER=mysql` (opsional; auto-detect jalan jika MYSQLHOST terisi)
+   - `MYSQLHOST=${{ MySQL.MYSQLHOST }}`
+   - `MYSQLPORT=${{ MySQL.MYSQLPORT }}`
+   - `MYSQLUSER=${{ MySQL.MYSQLUSER }}`
+   - `MYSQLPASSWORD=${{ MySQL.MYSQLPASSWORD }}`
+   - `MYSQLDATABASE=${{ MySQL.MYSQLDATABASE }}`
+   - (opsional) `MYSQL_URL=${{ MySQL.MYSQL_URL }}`
+3. Jangan pernah expose kredensial DB ke frontend; FE tetap memanggil API backend seperti biasa/Vercel rewrite.
+4. Backend tidak perlu volume tambahan; persistensi data dihandle oleh volume MySQL.
+
+### Local MySQL via docker-compose
+1. Salin `.env.example` → `.env` dan set kredensial MySQL (default: user/password/database `tripwise`).
+2. `docker compose up -d db` (atau jalankan full stack). DB tersedia di `localhost:3307`.
+3. Jalankan backend mengarah ke MySQL lokal:
+   ```bash
+   DB_DRIVER=mysql MYSQLHOST=127.0.0.1 MYSQLPORT=3307 MYSQLUSER=tripwise MYSQLPASSWORD=tripwise MYSQLDATABASE=tripwise go run main.go
+   ```
+4. Atau gunakan SQLite (tanpa MySQL):
+   ```bash
+   go run main.go
+   ```

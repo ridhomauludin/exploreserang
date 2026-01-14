@@ -2,16 +2,14 @@ package config
 
 import (
 	"backend/helper"
+	dbconn "backend/internal/db"
 	"backend/models"
 	"errors"
-	"fmt"
 	"log"
 	"os"
 	"strings"
 
-	"github.com/glebarez/sqlite"
 	"github.com/joho/godotenv"
-	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -33,57 +31,17 @@ func TestInitDB() {
 		log.Fatal("Error loading .env.test file")
 	}
 
+	// Force isolated in-memory sqlite for tests
+	_ = os.Setenv("DB_DRIVER", "sqlite")
+	_ = os.Setenv("SQLITE_PATH", "file::memory:?cache=shared")
+
 	connectDatabase()
 }
 
 func connectDatabase() {
-	driver := strings.TrimSpace(os.Getenv("DB_DRIVER"))
-	if driver == "" {
-		driver = "sqlite"
-	}
-	log.Printf("connectDatabase: using driver %s", driver)
-
-	var (
-		err error
-		db  *gorm.DB
-	)
-
-	switch strings.ToLower(driver) {
-	case "sqlite":
-		dsn := strings.TrimSpace(os.Getenv("DB_DSN"))
-		if dsn == "" {
-			dsn = fallbackString(os.Getenv("DB_NAME"), "file::memory:?cache=shared")
-		}
-		log.Printf("connectDatabase: sqlite dsn=%s", dsn)
-		db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{})
-	default:
-		dsn := strings.TrimSpace(os.Getenv("DB_DSN"))
-		if dsn == "" {
-			// Get database credentials from environment variables
-			dbUser := os.Getenv("DB_USER")
-			dbPassword := os.Getenv("DB_PASSWORD")
-			dbHost := os.Getenv("DB_HOST")
-			dbPort := os.Getenv("DB_PORT")
-			dbName := os.Getenv("DB_NAME")
-
-			log.Printf("connectDatabase: mysql host=%s port=%s db=%s user=%s", dbHost, dbPort, dbName, dbUser)
-
-			// Build DSN
-			dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
-				dbUser, dbPassword, dbHost, dbPort, dbName)
-		}
-		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	}
-
+	db, err := dbconn.Open()
 	if err != nil {
-		log.Printf("connectDatabase: failed to connect using driver %s: %v", driver, err)
-		if strings.ToLower(driver) != "sqlite" {
-			log.Printf("connectDatabase: falling back to sqlite in-memory DSN")
-			db, err = gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
-		}
-	}
-	if err != nil {
-		log.Fatal("Failed to connect to database after fallback:", err)
+		log.Fatalf("connectDatabase: %v", err)
 	}
 
 	DB = db
